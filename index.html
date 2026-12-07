@@ -127,7 +127,8 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
   <div class="fld"><span>Game mode</span><div class="seg" id="mode"><button data-mode="teams">Pass and play</button><button data-mode="solo">Solo practice</button></div></div>
   <div class="fld" id="teamf"><span>Teams</span><div id="teams"></div></div>
   <div class="fld"><span>Categories (pick any)</span><div class="chips" id="cats"></div></div>
-  <div class="fld"><span>Guess timer, starts when the team taps Press play</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
+  <div class="fld"><span>Guess timer, starts when the phone is handed over</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
+  <div class="fld" id="scoref"><span>Scoring</span><div class="seg" id="scoring"><button data-scoring="basic">Basic</button><button data-scoring="timed">Timed</button><button data-scoring="adv">Advanced</button></div><p class="hint" id="scoreh"></p></div>
   <div class="startbar"><button class="go big d" data-start>Start the game</button></div>
 </section>
 
@@ -223,6 +224,9 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .up{margin:0;font-family:Yellowtail,cursive;font-size:36px;line-height:1;color:#ff6b78;text-shadow:0 0 8px var(--red),0 0 22px rgba(255,59,78,.7)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
 .two .sec{min-height:56px;border-radius:18px;font-size:17px}
+.advp{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px}
+.advp .sec{min-height:56px;border-radius:18px;font-size:17px}
+.advp .go{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:20px}
 .rcard{animation:in .35s ease both}
 /* fit the record and decode screens in one phone screen: the tape, word sign and controls shrink with screen height */
 @media (max-height:900px){
@@ -336,7 +340,7 @@ const IC={
  arrow:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
  x:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 
-const S={mode:'teams',teams:[{name:DEF[0],score:0},{name:DEF[1],score:0}],cats:[],timer:45,award:3,turn:0,deck:[],word:'',cat:'',orig:null,origR:null,take:null,takeR:null,heard:false,decodes:0,revealed:false,timesUp:false,end:0,solo:{played:0,nailed:0}};
+const S={mode:'teams',teams:[{name:DEF[0],score:0},{name:DEF[1],score:0}],cats:[],timer:45,scoring:'basic',firstPlay:0,award:3,turn:0,deck:[],word:'',cat:'',orig:null,origR:null,take:null,takeR:null,heard:false,decodes:0,revealed:false,timesUp:false,end:0,solo:{played:0,nailed:0}};
 
 /* ---------- settings ---------- */
 function load(d){
@@ -347,14 +351,18 @@ function load(d){
   if(Array.isArray(o.teams)&&o.teams.length>=2)S.teams=o.teams.slice(0,4).map((t,i)=>({name:String(t&&t.name||DEF[i]).slice(0,24),score:0}));
   if(Array.isArray(o.cats))S.cats=o.cats.filter(c=>CATS[c]);
   if([0,30,45,60].includes(o.guess))S.timer=o.guess;
+  if(['basic','timed','adv'].includes(o.scoring))S.scoring=o.scoring;
 }
-const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,guess:S.timer});
+const SCORE_HELP={basic:'3 points if they guess after one listen, 2 after replays.',timed:'3 points if they guess within 10 seconds of pressing play, 2 within 20 seconds, then 1.',adv:'After each guess, you award 1, 2 or 3 points by your own rules.'};
+const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,guess:S.timer,scoring:S.scoring});
 function save(){try{localStorage.setItem('backwords',JSON.stringify(settings()))}catch(e){}}
 
 function renderSetup(){
   $$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
   $$('#timer button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.timer===S.timer));
-  $('#teamf').hidden=S.mode!=='teams';
+  $('#teamf').hidden=S.mode!=='teams';$('#scoref').hidden=S.mode!=='teams';
+  $$('#scoring button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scoring===S.scoring));
+  $('#scoreh').textContent=SCORE_HELP[S.scoring];
   $('#teams').innerHTML=S.teams.map((t,i)=>`<div class="tr"><span class="tno d">${i+1}</span><input class="tin" id="team${i}" data-i="${i}" maxlength="24" value="${esc(t.name)}" aria-label="Team ${i+1} name">${S.teams.length>2?`<button class="ib" data-rm="${i}" aria-label="Remove team ${i+1}">${IC.x}</button>`:''}</div>`).join('')+(S.teams.length<4?'<button class="sec add" data-add>Add a team</button>':'');
   $('#cats').innerHTML=`<button class="chip" data-cat="" aria-pressed="${!S.cats.length}">Random Mix</button>`+NAMES.map(n=>`<button class="chip" data-cat="${esc(n)}" aria-pressed="${S.cats.includes(n)}">${esc(n)}</button>`).join('');
 }
@@ -362,6 +370,7 @@ $('#setup').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mode)S.mode=d.mode;
   else if(d.timer!=null)S.timer=+d.timer;
+  else if(d.scoring)S.scoring=d.scoring;
   else if(d.cat!=null){if(!d.cat)S.cats=[];else{const i=S.cats.indexOf(d.cat);i<0?S.cats.push(d.cat):S.cats.splice(i,1);if(S.cats.length===NAMES.length)S.cats=[];}S.deck=[];}
   else if(d.rm!=null)S.teams.splice(+d.rm,1);
   else if(d.add!=null)S.teams.push({name:DEF[S.teams.length]||'Team '+(S.teams.length+1),score:0});
@@ -552,7 +561,7 @@ function fit(el,max){if(!el)return;let s=max;el.style.fontSize=s+'px';while(s>22
 function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
-  if(id!=='decode')stopTimer();
+  if(id!=='decode'){stopTimer();stopPtTick();}
   if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),wordMax()));ensureMic().catch(e=>micFail(e,null));}
   else closeMic();
 }
@@ -611,9 +620,19 @@ $('#cc').addEventListener('click',e=>{
 
 function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
-function toDecode(){S.decodes=0;S.award=3;S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();}
-const pointsNow=()=>S.decodes<=1?3:2;
-function playLabel(){$('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';const v=$('#dec .pv');v.hidden=S.mode==='solo';v.textContent=S.decodes?'Replay: 2 pts':'First listen: 3 pts';}
+function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();}
+const sinceFirst=()=>S.firstPlay?(Date.now()-S.firstPlay)/1000:0;
+const pointsNow=()=>S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
+let ptTick=0;
+function stopPtTick(){clearInterval(ptTick);ptTick=0;}
+function playLabel(){
+  $('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';
+  const v=$('#dec .pv');v.hidden=S.mode==='solo'||S.scoring==='adv';
+  if(S.scoring==='timed'){
+    if(!S.firstPlay)v.textContent='Guess fast: 3 pts';
+    else{const e=sinceFirst(),p=pointsNow();v.textContent=p===1?'1 pt':`${p} pts · ${Math.max(1,Math.ceil((p===3?10:20)-e))}s`;}
+  }else v.textContent=S.decodes?'Replay: 2 pts':'First listen: 3 pts';
+}
 function renderDecode(){
   const solo=S.mode==='solo';
   $('#dh').textContent=solo?'Listen up':S.teams[S.turn].name+', listen up';
@@ -623,20 +642,21 @@ function renderDecode(){
   let h='';
   if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
-  <div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>
+  ${!solo&&S.scoring==='adv'?`<div class="advp"><button class="sec" data-r="miss">Missed</button>${[1,2,3].map(n=>`<button class="go" data-r="got" data-p="${n}">+${n}</button>`).join('')}</div>`:`<div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>`}
   ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
   $('#rv').innerHTML=h;$('#decode').classList.toggle('rev',S.revealed);
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
 }
 $('#dec').addEventListener('click',()=>{
-  if(!S.takeR)return;stopPlay();S.decodes++;const d=$('#dec');d.classList.add('played');playLabel();
+  if(!S.takeR)return;stopPlay();S.decodes++;
+  if(S.scoring==='timed'&&!S.firstPlay&&!S.revealed){S.firstPlay=Date.now();stopPtTick();ptTick=setInterval(()=>{if(S.revealed||!$('#decode').classList.contains('on'))stopPtTick();else playLabel();},250);}const d=$('#dec');d.classList.add('played');playLabel();
   setLabel(T.dec,'B','Flipped back');play(S.takeR,T.dec,'rev',()=>d.classList.remove('playing'));d.classList.add('playing');
 });
 $('#rv').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const r=b.dataset.r;
-  if(r==='reveal'){stopTimer();S.award=pointsNow();S.revealed=true;renderDecode();}
+  if(r==='reveal'){stopTimer();stopPtTick();S.award=pointsNow();S.revealed=true;renderDecode();}
   else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward take','fwd'],[S.takeR,'B','Flipped back','rev']].filter(x=>x[0]));
-  else if(r==='got'||r==='miss')score(r==='got');
+  else if(r==='got'||r==='miss'){if(b.dataset.p)S.award=+b.dataset.p;score(r==='got');}
 });
 function score(got){
   if(fxBusy)return;
@@ -675,7 +695,7 @@ function startTimer(){
 function tickF(){
   const left=Math.max(0,Math.ceil((S.end-Date.now())/1000)),c=$('#clock');
   c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');c.classList.toggle('hot',left<=10);
-  if(left<=0){stopTimer();stopPlay();buzz();S.timesUp=true;S.award=pointsNow();S.revealed=true;renderDecode();}
+  if(left<=0){stopTimer();stopPlay();buzz();stopPtTick();S.timesUp=true;S.award=pointsNow();S.revealed=true;renderDecode();}
 }
 
 /* ---------- Nailed it celebration: warp-speed mirror ball ---------- */
