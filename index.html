@@ -127,7 +127,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
   <div class="fld"><span>Game mode</span><div class="seg" id="mode"><button data-mode="teams">Pass and play</button><button data-mode="solo">Solo practice</button></div></div>
   <div class="fld" id="teamf"><span>Teams</span><div id="teams"></div></div>
   <div class="fld"><span>Categories (pick any)</span><div class="chips" id="cats"></div></div>
-  <div class="fld"><span>Guess timer, starts when the team taps Decode</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
+  <div class="fld"><span>Guess timer, starts when the team taps Press play</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
   <div class="fld" id="ptsf"><span>Points per correct guess</span><div class="seg" id="pts"><button data-pts="1">1</button><button data-pts="2">2</button><button data-pts="3">3</button></div></div>
   <div class="startbar"><button class="go big d" data-start>Start the game</button></div>
 </section>
@@ -191,21 +191,33 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
   <div class="gate">
     <p class="kicker">Clue recorded</p>
     <h2 class="d">Pass the phone to your team</h2>
-    <p>No peeking at the word. The decoder flips your backward take around so your team hears what you were going for.</p>
+    <p>No peeking at the word. Your team presses play to hear your backward take flipped back around.</p>
     <div class="tape" id="tpass"></div>
-    <button class="go big d" id="pshow">Open the decoder</button>
+    <button class="go big d" id="pshow">We’re ready to listen</button>
   </div>
 </section>
 
 <style>
 #decode h2{margin:4px 0 0;font-size:clamp(28px,8vw,38px);line-height:1.06;overflow-wrap:anywhere;text-shadow:0 0 10px var(--pink),0 0 26px rgba(255,43,214,.65)}
 #decode>p{margin:0}
-.decb{position:relative;align-self:center;width:min(62vw,200px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 36%,#ff9bf1 0,#ff2bd6 46%,#930b7e 100%);color:#fff;font-size:clamp(26px,8vw,34px);border:6px solid var(--bg);text-shadow:0 0 10px rgba(255,255,255,.85);box-shadow:0 0 0 4px var(--cyan),0 0 34px rgba(34,228,255,.65),0 0 80px rgba(255,43,214,.45);flex:none;display:grid;place-items:center;align-content:center;gap:4px;margin:10px 0}
-.decb::after{content:"";position:absolute;inset:-16px;border-radius:50%;border:3px solid var(--cyan);opacity:0;animation:ring 1.6s ease-out infinite;pointer-events:none}
-.decb small{font-family:Rubik,system-ui,sans-serif;font-size:14px;font-weight:500;text-shadow:none}
-.decb.played::after,.decb:disabled::after{animation:none}
-.decb:active{transform:scale(.97)}
-#dcount{text-align:center;font-size:14px}
+/* the play button: a wide jukebox marquee with chasing bulbs, a light sweep, and equalizer bars that dance while it plays */
+.decb{position:relative;overflow:hidden;width:100%;min-height:clamp(86px,13svh,120px);border-radius:24px;background:linear-gradient(100deg,#ff2bd6,#8a3bff 55%,#22e4ff);color:#fff;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 34px rgba(255,43,214,.45),0 0 60px rgba(34,228,255,.28),0 7px 0 #45137a;transition:transform .08s,box-shadow .08s;flex:none}
+.decb::before{content:"";position:absolute;inset:6px;border-radius:18px;border:3px dotted rgba(255,246,210,.95);pointer-events:none}
+.decb::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:sweep 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes sweep{0%,55%{left:-40%}100%{left:120%}}
+.decb.played::after,.decb:disabled::after{animation:none;opacity:0}
+.decb:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 34px rgba(255,43,214,.45),0 3px 0 #45137a}
+.decb .pi{width:48px;height:48px;flex:none;border-radius:50%;background:#fff;color:#c4119f;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,255,255,.7)}
+.decb .pi svg{margin-left:3px}
+.decb .lbl{font-size:clamp(24px,7.4vw,32px);line-height:1;text-shadow:0 0 12px rgba(255,255,255,.8);white-space:nowrap}
+.eq{display:flex;align-items:flex-end;gap:4px;height:30px}
+.eq i{width:6px;height:30%;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff;transform-origin:bottom}
+.decb.playing .eq i{animation:eq .42s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.12s!important}
+.eq i:nth-child(3){animation-delay:-.28s!important}
+.eq i:nth-child(4){animation-delay:-.06s!important}
+.eq i:nth-child(5){animation-delay:-.2s!important}
+@keyframes eq{from{height:20%}to{height:100%}}
 #rv{display:grid;gap:12px}
 .up{margin:0;font-family:Yellowtail,cursive;font-size:36px;line-height:1;color:#ff6b78;text-shadow:0 0 8px var(--red),0 0 22px rgba(255,59,78,.7)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
@@ -229,20 +241,21 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .trk{padding:4px 4px 4px 10px}
 .go{min-height:52px}
 #decode h2{font-size:clamp(24px,7vw,32px)}
-.decb{width:min(56vw,190px,24svh);margin:4px 0}
 }
 @media (max-height:760px){.tn small{display:none}.trk .ib{width:44px;height:44px}}
-#decode.rev .decb{width:min(30vw,104px,14svh);font-size:16px;border-width:4px;margin:0}
-#decode.rev .decb small,#decode.rev #dcount,#decode.rev #dsub{display:none}
-#decode.rev .decb::after{animation:none}
+#decode.rev .decb{min-height:58px;border-radius:18px;gap:10px}
+#decode.rev .decb::before{inset:4px;border-radius:14px;border-width:2px}
+#decode.rev .decb .pi{width:34px;height:34px}
+#decode.rev .decb .lbl{font-size:20px}
+#decode.rev .eq{height:20px}
+#decode.rev #dsub{display:none}
 .chain{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px;color:var(--amber);border-color:rgba(255,194,61,.55);box-shadow:0 0 14px rgba(255,194,61,.2)}
 </style>
 <section id="decode" class="scr">
-  <h2 class="d" id="dh">Decoder</h2>
-  <p class="mute" id="dsub">Tap Decode to flip the backward take around. Shout out your guess.</p>
+  <h2 class="d" id="dh">Listen up</h2>
+  <p class="mute" id="dsub">Press play to hear the backward take flipped back around. Shout out your guess.</p>
   <div class="tape" id="tdec"></div>
-  <button class="decb d" id="dec">Decode<small>flip it back</small></button>
-  <p class="mute" id="dcount"></p>
+  <button class="decb" id="dec"><span class="pi"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></span><span class="lbl d">Press play</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
   <div id="rv"></div>
 </section>
 
@@ -463,7 +476,7 @@ function stopRec(){
 }
 function cancelRec(){if(!rec)return;const r=rec;rec=null;r.cancelled=true;if(col===r)col=null;T.clue.live=null;setMode(T.clue,'');drawTape(T.clue);}
 
-function halt(){if(!cur)return;const c=cur;cur=null;try{c.s.onended=null;c.s.stop()}catch(e){}c.t.prog=-1;setMode(c.t,'');drawTape(c.t);}
+function halt(){const db=$('#dec');if(db)db.classList.remove('playing');if(!cur)return;const c=cur;cur=null;try{c.s.onended=null;c.s.stop()}catch(e){}c.t.prog=-1;setMode(c.t,'');drawTape(c.t);}
 function stopPlay(){chainId++;halt();}
 function play(B,t,mode,onend){
   halt();if(!B)return;AC();
@@ -546,7 +559,7 @@ function go(id){
   else closeMic();
 }
 function chips(){
-  $('#chips').innerHTML=S.mode==='solo'?`<span class="tc cur">Solo: ${S.solo.nailed} of ${S.solo.played} decoded</span>`:S.teams.map((t,i)=>`<span class="tc${i===S.turn?' cur':''}">${esc(t.name)}<b>${t.score}</b></span>`).join('');
+  $('#chips').innerHTML=S.mode==='solo'?`<span class="tc cur">Solo: ${S.solo.nailed} of ${S.solo.played} guessed</span>`:S.teams.map((t,i)=>`<span class="tc${i===S.turn?' cur':''}">${esc(t.name)}<b>${t.score}</b></span>`).join('');
 }
 function prewarm(loud){ensureMic().then(m=>{if(m&&loud)toast('Mic ready.');}).catch(e=>micFail(e,null));}
 function start(){
@@ -575,7 +588,7 @@ function stopBtn(){return rec.arming?'<button class="recb on" data-a="stop"><spa
 function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s recorded</small></div><button class="ib" data-a="fwd" data-s="${slot}" aria-label="Play ${name.toLowerCase()} forward">${IC.play}</button><button class="ib" data-a="rec" data-s="${slot}" aria-label="Record ${name.toLowerCase()} again" ${rec?'disabled':''}>${IC.redo}</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Say the word the normal way. Tap record, say it, tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Decode it and hear what comes out.':'Happy with it? Hand the phone to your team.'];
+  const INS=['','Say the word the normal way. Tap record, say it, tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Hear it flipped back and see what comes out.':'Happy with it? Hand the phone to your team.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
@@ -584,7 +597,7 @@ function render(){
   if(S.orig&&(S.heard||S.take||(rec&&rec.slot==='take'))){
     if(rec&&rec.slot==='take')h+=stopBtn();else if(!S.take)h+=recBtn('take','Record it backward');else h+=trk('B','Backward take',S.take,'take');
   }
-  if(S.take&&!busy)h+=`<button class="go" data-a="hand">${solo?'Decode it':'Hand it over'} ${IC.arrow}</button>`;
+  if(S.take&&!busy)h+=`<button class="go" data-a="hand">${solo?'Hear it flipped':'Hand it over'} ${IC.arrow}</button>`;
   $('#cc').innerHTML=h;
   if(st!==lastStep&&$('#clue').classList.contains('on')){const el=$('#cc').lastElementChild;if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}));}
   lastStep=st;
@@ -601,12 +614,12 @@ $('#cc').addEventListener('click',e=>{
 function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
 function toDecode(){S.decodes=0;S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();}
-function countText(){$('#dcount').textContent=S.decodes?`Played ${S.decodes} ${S.decodes===1?'time':'times'}`:'Play it as many times as you need';}
+function playLabel(){$('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';}
 function renderDecode(){
   const solo=S.mode==='solo';
-  $('#dh').textContent=solo?'Decode it':S.teams[S.turn].name+', listen up';
-  $('#dsub').textContent=S.takeR?'Tap Decode to flip the backward take around. Shout out your guess.':'No backward take was recorded this turn.';
-  const d=$('#dec');d.disabled=!S.takeR;d.classList.toggle('played',S.decodes>0);countText();
+  $('#dh').textContent=solo?'Listen up':S.teams[S.turn].name+', listen up';
+  $('#dsub').textContent=S.takeR?'Press play to hear the backward take flipped back around. Shout out your guess.':'No backward take was recorded this turn.';
+  const d=$('#dec');d.disabled=!S.takeR;d.classList.toggle('played',S.decodes>0);d.classList.remove('playing');playLabel();
   setLabel(T.dec,'B',S.take?'Sealed take':'Blank tape');T.dec.B=S.take;T.dec.prog=-1;drawTape(T.dec);
   let h='';
   if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
@@ -617,13 +630,13 @@ function renderDecode(){
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
 }
 $('#dec').addEventListener('click',()=>{
-  if(!S.takeR)return;stopPlay();S.decodes++;$('#dec').classList.add('played');countText();
-  setLabel(T.dec,'B','Decoded');play(S.takeR,T.dec,'rev');
+  if(!S.takeR)return;stopPlay();S.decodes++;const d=$('#dec');d.classList.add('played');playLabel();
+  setLabel(T.dec,'B','Flipped back');play(S.takeR,T.dec,'rev',()=>d.classList.remove('playing'));d.classList.add('playing');
 });
 $('#rv').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const r=b.dataset.r;
   if(r==='reveal'){stopTimer();S.revealed=true;renderDecode();}
-  else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward take','fwd'],[S.takeR,'B','Decoded','rev']].filter(x=>x[0]));
+  else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward take','fwd'],[S.takeR,'B','Flipped back','rev']].filter(x=>x[0]));
   else if(r==='got'||r==='miss')score(r==='got');
 });
 function score(got){
@@ -631,15 +644,15 @@ function score(got){
   stopTimer();stopPlay();
   const solo=S.mode==='solo',t=S.teams[S.turn];
   const next=()=>{
-    if(solo){S.solo.played++;if(got)S.solo.nailed++;if(!party)toast(got?'Nice decoding.':'That one got scrambled.');newRound();go('clue');return;}
+    if(solo){S.solo.played++;if(got)S.solo.nailed++;if(!party)toast(got?'Nice one.':'That one got scrambled.');newRound();go('clue');return;}
     if(got)t.score+=S.pts;
     $('#bmsg').textContent=got?`${t.name} scores ${S.pts}`:`No points for ${t.name}`;
     S.turn=(S.turn+1)%S.teams.length;board();
   };
   const party=got&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!party){next();return;}
-  const line=solo?'+1 decoded':`+${S.pts} ${t.name}`;
-  celebrate(line,c=>{if(solo)c.textContent=`Solo: ${S.solo.nailed+1} of ${S.solo.played+1} decoded`;else{const b=c.querySelector('b');if(b)b.textContent=t.score+S.pts;}},next);
+  const line=solo?'+1':`+${S.pts} ${t.name}`;
+  celebrate(line,c=>{if(solo)c.textContent=`Solo: ${S.solo.nailed+1} of ${S.solo.played+1} guessed`;else{const b=c.querySelector('b');if(b)b.textContent=t.score+S.pts;}},next);
 }
 function rows(list,nx){const mx=Math.max(1,...S.teams.map(t=>t.score));return list.map(t=>`<div class="row${t===nx?' nx':''}"><div class="rn"><span>${esc(t.name)}</span><b class="d">${t.score}</b></div><div class="bar"><i style="width:${Math.max(3,t.score/mx*100)}%"></i></div></div>`).join('');}
 function board(){const nx=S.teams[S.turn];$('#rows').innerHTML=rows(S.teams,nx);$('#bnext').textContent='Next up: '+nx.name;go('board');}
