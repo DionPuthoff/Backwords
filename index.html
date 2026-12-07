@@ -274,12 +274,13 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .panel{background:var(--well);border:1px solid var(--edge);border-radius:20px;padding:18px 16px}
 #board h2,#end h2{margin:0;font-size:clamp(30px,9vw,44px);line-height:1.06;overflow-wrap:anywhere;text-shadow:0 0 10px var(--pink),0 0 26px rgba(255,43,214,.65)}
 .btns{display:grid;gap:10px;margin-top:auto}
+.endl{justify-self:center;color:var(--mute);font-size:15px;font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
 </style>
 <section id="board" class="scr">
   <p class="kicker" id="bmsg">Scoreboard</p>
   <h2 class="d">Scoreboard</h2>
   <div class="panel"><div class="rows" id="rows"></div></div>
-  <div class="btns"><button class="go big d" id="bnext">Next turn</button><button class="sec" id="bend">End game</button></div>
+  <div class="btns"><button class="go big d" id="bnext">Next turn</button><button class="lnk endl" id="bend">End game</button></div>
 </section>
 
 <section id="end" class="scr">
@@ -676,11 +677,12 @@ function score(got){
 function rows(list,nx){const mx=Math.max(1,...S.teams.map(t=>t.score));return list.map(t=>`<div class="row${t===nx?' nx':''}"><div class="rn"><span>${esc(t.name)}</span><b class="d">${t.score}</b></div><div class="bar"><i style="width:${Math.max(3,t.score/mx*100)}%"></i></div></div>`).join('');}
 function board(){const nx=S.teams[S.turn];$('#rows').innerHTML=rows(S.teams,nx);$('#bnext').textContent='Next up: '+nx.name;go('board');}
 $('#bnext').addEventListener('click',showGate);
-$('#bend').addEventListener('click',()=>{
+$('#bend').addEventListener('click',()=>sheet('End this game?','You’ll see the final scores, then you can play again with the same teams.',[['Keep playing','go',null],['End game','sec',endGame]]));
+function endGame(){
   const sorted=[...S.teams].sort((a,b)=>b.score-a.score),top=sorted[0].score,w=sorted.filter(t=>t.score===top);
   $('#ewin').textContent=w.length>1?`Tie between ${w.map(t=>t.name).join(' and ')}`:`${w[0].name} wins`;
   $('#erows').innerHTML=rows(sorted,w.length===1?w[0]:null);go('end');
-});
+}
 $('#again').addEventListener('click',()=>{S.teams.forEach(t=>t.score=0);S.turn=0;showGate();});
 $('#fresh').addEventListener('click',()=>{renderSetup();go('setup');});
 
