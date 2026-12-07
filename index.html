@@ -209,6 +209,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
 .two .sec{min-height:56px;border-radius:18px;font-size:17px}
 .rcard{animation:in .35s ease both}
+.chain{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px}
 </style>
 <section id="decode" class="scr">
   <h2 class="d" id="dh">Decoder</h2>
@@ -323,7 +324,7 @@ $('#setup').addEventListener('click',e=>{
 $('#setup').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){S.teams[+i].name=e.target.value;save();}});
 
 /* ---------- audio engine ---------- */
-let ctx=null,stream=null,rec=null,cur=null,raf=0,chainId=0;
+let ctx=null,mic=null,micP=null,col=null,rec=null,cur=null,raf=0,chainId=0;
 function AC(){
   if(!ctx){const C=window.AudioContext||window.webkitAudioContext;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -337,7 +338,39 @@ function openMic(){
 }
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const blockedHere=e=>framed&&e&&['NotAllowedError','SecurityError','Unsupported'].includes(e.name);
-function closeMic(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}sess('playback');}
+/* The mic stays open while the word screen is up, so Record starts capturing at once.
+   A short rolling buffer keeps the moment just before the tap, so the first syllable isn't clipped. */
+const PRE=0.3;
+const micLive=()=>!!mic&&mic.stream.getAudioTracks().some(t=>t.readyState==='live');
+function ensureMic(){
+  if(micLive())return Promise.resolve(mic);
+  if(micP)return micP;
+  AC();
+  micP=openMic().then(st=>{
+    micP=null;
+    if(!$('#clue').classList.contains('on')&&!rec){st.getTracks().forEach(t=>t.stop());sess('playback');return null;}
+    const src=ctx.createMediaStreamSource(st),proc=ctx.createScriptProcessor(1024,1,1),mute=ctx.createGain();mute.gain.value=0;
+    const m={stream:st,src,proc,mute,ring:new Float32Array(Math.floor(ctx.sampleRate*PRE)),pos:0,full:false};
+    proc.onaudioprocess=e=>{
+      const d=e.inputBuffer.getChannelData(0),c=col;
+      if(c){
+        c.chunks.push(new Float32Array(d));c.len+=d.length;
+        let v=0;for(let i=0;i<d.length;i+=4){const x=Math.abs(d[i]);if(x>v)v=x;}c.live.push(v);
+        if(rec===c&&c.len/ctx.sampleRate>=MAXS)stopRec();
+        return;
+      }
+      const R=m.ring,n=R.length;for(let i=0;i<d.length;i++){R[m.pos++]=d[i];if(m.pos>=n){m.pos=0;m.full=true;}}
+    };
+    src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+    if(mic)closeMic();mic=m;return m;
+  },e=>{micP=null;sess('playback');throw e;});
+  return micP;
+}
+function preroll(m){if(!m.full)return m.ring.slice(0,m.pos);const o=new Float32Array(m.ring.length);o.set(m.ring.subarray(m.pos));o.set(m.ring.subarray(0,m.pos),m.ring.length-m.pos);return o;}
+function closeMic(){
+  if(mic){const m=mic;mic=null;m.proc.onaudioprocess=null;[m.src,m.proc,m.mute].forEach(x=>{try{x.disconnect()}catch(e){}});m.stream.getTracks().forEach(t=>t.stop());}
+  sess('playback');
+}
 
 function finish(d,sr){
   let pk=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;}
@@ -366,35 +399,32 @@ function store(slot,B){
 async function startRec(slot){
   halt();chainId++;AC();
   if(rec)return;
-  const r={slot,chunks:[],len:0,live:[],arming:true};rec=r;
+  const r={slot,chunks:[],len:0,live:[],arming:!micLive()};rec=r;
   setLabel(T.clue,slot==='orig'?'A':'B',slot==='orig'?'Original':'Backward take');
-  render();
-  let s;
-  try{s=await openMic();}catch(e){if(rec===r)rec=null;sess('playback');render();micFail(e,slot);return;}
-  if(rec!==r){s.getTracks().forEach(t=>t.stop());sess('playback');return;}
-  stream=s;AC();
-  const src=ctx.createMediaStreamSource(s),proc=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain();mute.gain.value=0;
-  proc.onaudioprocess=e=>{
-    if(rec!==r)return;
-    const d=e.inputBuffer.getChannelData(0);r.chunks.push(new Float32Array(d));r.len+=d.length;
-    let m=0;for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>m)m=v;}r.live.push(m);
-    if(r.len/ctx.sampleRate>=MAXS)stopRec();
-  };
-  src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
-  r.nodes=[src,proc,mute];r.arming=false;
+  if(r.arming){
+    render();let m;
+    try{m=await ensureMic();}catch(e){if(rec===r)rec=null;render();micFail(e,slot);return;}
+    if(rec!==r||!m)return;
+    r.arming=false;
+  }
+  const pre=preroll(mic);r.chunks.push(pre);r.len=pre.length;col=r;
   T.clue.B=null;T.clue.live=r.live;setMode(T.clue,'rec');render();loop();
 }
-function teardown(r){if(r.nodes){r.nodes[1].onaudioprocess=null;r.nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}closeMic();}
 function stopRec(){
-  if(!rec)return;const r=rec;rec=null;teardown(r);
-  T.clue.live=null;setMode(T.clue,'');
-  if(r.arming){render();return;}
-  const all=new Float32Array(r.len);let o=0;for(const c of r.chunks){all.set(c,o);o+=c.length;}
-  const B=finish(all,ctx.sampleRate);
-  if(!B){toast("Didn't catch that. Hold the phone closer and try again.");T.clue.B=r.slot==='orig'?S.orig:S.take;drawTape(T.clue);render();return;}
-  store(r.slot,B);
+  const r=rec;if(!r||r.stopping)return;
+  if(r.arming){rec=null;render();return;}
+  r.stopping=true;
+  /* keep listening a moment so the last sound isn't cut off */
+  setTimeout(()=>{
+    if(col===r)col=null;if(r.cancelled)return;if(rec===r)rec=null;
+    T.clue.live=null;setMode(T.clue,'');
+    const all=new Float32Array(r.len);let o=0;for(const c of r.chunks){all.set(c,o);o+=c.length;}
+    const B=finish(all,ctx.sampleRate);
+    if(!B){toast("Didn't catch that. Hold the phone closer and try again.");T.clue.B=r.slot==='orig'?S.orig:S.take;drawTape(T.clue);render();return;}
+    store(r.slot,B);
+  },140);
 }
-function cancelRec(){if(!rec)return;const r=rec;rec=null;teardown(r);T.clue.live=null;setMode(T.clue,'');drawTape(T.clue);}
+function cancelRec(){if(!rec)return;const r=rec;rec=null;r.cancelled=true;if(col===r)col=null;T.clue.live=null;setMode(T.clue,'');drawTape(T.clue);}
 
 function halt(){if(!cur)return;const c=cur;cur=null;try{c.s.onended=null;c.s.stop()}catch(e){}c.t.prog=-1;setMode(c.t,'');drawTape(c.t);}
 function stopPlay(){chainId++;halt();}
@@ -472,20 +502,17 @@ function fit(el,max){if(!el)return;let s=max;el.style.fontSize=s+'px';while(s>22
 function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
-  if(id==='clue')requestAnimationFrame(()=>fit($('#word'),52));
+  if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),52));ensureMic().catch(e=>micFail(e,null));}
+  else closeMic();
 }
 function chips(){
   $('#chips').innerHTML=S.mode==='solo'?`<span class="tc cur">Solo: ${S.solo.nailed} of ${S.solo.played} decoded</span>`:S.teams.map((t,i)=>`<span class="tc${i===S.turn?' cur':''}">${esc(t.name)}<b>${t.score}</b></span>`).join('');
 }
-async function prewarm(loud){
-  try{const s=await openMic();s.getTracks().forEach(t=>t.stop());sess('playback');if(loud)toast('Mic ready.');}
-  catch(e){sess('playback');micFail(e,null);}
-}
+function prewarm(loud){ensureMic().then(m=>{if(m&&loud)toast('Mic ready.');}).catch(e=>micFail(e,null));}
 function start(){
   S.teams.forEach((t,i)=>{t.name=t.name.trim()||DEF[i];t.score=0;});
   S.turn=0;S.deck=[];S.word='';S.solo={played:0,nailed:0};save();
   AC();begin();
-  prewarm(false);
 }
 function begin(){if(S.mode==='teams')showGate();else{newRound();startTimer();go('clue');}}
 function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
@@ -542,7 +569,7 @@ function renderDecode(){
   if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up d">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
   <div class="two"><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.pts}`}</button><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button></div>
-  ${S.orig?'<button class="lnk" data-r="chain">Play the whole chain: original, flipped, take, decoded</button>':''}`;
+  ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
   $('#rv').innerHTML=h;
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
 }
@@ -607,7 +634,7 @@ function micFail(e,slot){
     ['Not now','sec',null]]);
 }
 $('#quit').addEventListener('click',()=>sheet('Leave this game?','Scores from this game will be cleared.',[['Keep playing','go',null],['Leave game','sec',()=>{stopTimer();cancelRec();stopPlay();renderSetup();go('setup');}]]));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&!rec.arming)stopRec();else cancelRec();halt();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&!rec.arming)stopRec();else cancelRec();halt();setTimeout(()=>{if(document.hidden&&!rec)closeMic();},300);}});
 window.addEventListener('resize',()=>{if($('#clue').classList.contains('on'))fit($('#word'),52);if($('#rword'))fit($('#rword'),44);});
 
 const boot=d=>{load(d);renderSetup();render();};
