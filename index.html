@@ -208,7 +208,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 #dcount{text-align:center;font-size:14px}
 #rv{display:grid;gap:12px}
 .up{margin:0;font-family:Yellowtail,cursive;font-size:36px;line-height:1;color:#ff6b78;text-shadow:0 0 8px var(--red),0 0 22px rgba(255,59,78,.7)}
-.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
 .two .sec{min-height:56px;border-radius:18px;font-size:17px}
 .rcard{animation:in .35s ease both}
 .chain{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px;color:var(--amber);border-color:rgba(255,194,61,.55);box-shadow:0 0 14px rgba(255,194,61,.2)}
@@ -572,7 +572,7 @@ function renderDecode(){
   let h='';
   if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
-  <div class="two"><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.pts}`}</button><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button></div>
+  <div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.pts}`}</button></div>
   ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
   $('#rv').innerHTML=h;
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
