@@ -201,16 +201,16 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 #decode h2{margin:4px 0 0;font-size:clamp(28px,8vw,38px);line-height:1.06;overflow-wrap:anywhere;text-shadow:0 0 10px var(--pink),0 0 26px rgba(255,43,214,.65)}
 #decode>p{margin:0}
 /* the play button: a wide jukebox marquee with chasing bulbs, a light sweep, and equalizer bars that dance while it plays */
-.decb{position:relative;overflow:hidden;width:100%;min-height:clamp(86px,13svh,120px);border-radius:24px;background:linear-gradient(100deg,#ff2bd6,#8a3bff 55%,#22e4ff);color:#fff;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 34px rgba(255,43,214,.45),0 0 60px rgba(34,228,255,.28),0 7px 0 #45137a;transition:transform .08s,box-shadow .08s;flex:none}
+.decb{position:relative;overflow:hidden;width:100%;min-height:clamp(86px,13svh,120px);border-radius:24px;background:linear-gradient(100deg,#ff2bd6,#8a3bff 55%,#22e4ff);color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 18px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 34px rgba(255,43,214,.45),0 0 60px rgba(34,228,255,.28),0 7px 0 #45137a;transition:transform .08s,box-shadow .08s;flex:none}
 .decb::before{content:"";position:absolute;inset:6px;border-radius:18px;border:3px dotted rgba(255,246,210,.95);pointer-events:none}
 .decb::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:sweep 2.4s ease-in-out infinite;pointer-events:none}
 @keyframes sweep{0%,55%{left:-40%}100%{left:120%}}
 .decb.played::after,.decb:disabled::after{animation:none;opacity:0}
 .decb:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 34px rgba(255,43,214,.45),0 3px 0 #45137a}
-.decb .pi{width:48px;height:48px;flex:none;border-radius:50%;background:#fff;color:#c4119f;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,255,255,.7)}
+.decb .pi{width:44px;height:44px;flex:none;border-radius:50%;background:#fff;color:#c4119f;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,255,255,.7)}
 .decb .pi svg{margin-left:3px}
-.decb .lbl{font-size:clamp(24px,7.4vw,32px);line-height:1;text-shadow:0 0 12px rgba(255,255,255,.8);white-space:nowrap}
-.eq{display:flex;align-items:flex-end;gap:4px;height:30px}
+.decb .lbl{flex:1 1 0;min-width:0;text-align:center;font-size:30px;line-height:1.1;text-shadow:0 0 12px rgba(255,255,255,.8);white-space:nowrap}
+.eq{flex:none;display:flex;align-items:flex-end;gap:4px;height:30px}
 .eq i{width:6px;height:30%;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff;transform-origin:bottom}
 .decb.playing .eq i{animation:eq .42s ease-in-out infinite alternate}
 .eq i:nth-child(2){animation-delay:-.12s!important}
@@ -251,7 +251,6 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 #decode.rev .decb{min-height:58px;border-radius:18px;gap:10px}
 #decode.rev .decb::before{inset:4px;border-radius:14px;border-width:2px}
 #decode.rev .decb .pi{width:34px;height:34px}
-#decode.rev .decb .lbl{font-size:20px}
 #decode.rev .eq{height:20px}
 #decode.rev #dsub{display:none}
 .chain{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px;color:var(--amber);border-color:rgba(255,194,61,.55);box-shadow:0 0 14px rgba(255,194,61,.2)}
@@ -557,7 +556,8 @@ function draw(){
 }
 function diff(w){const L=w.replace(/[^a-zà-ÿ]/gi,'').length,k=w.trim().split(/\s+/).length,s=L+(k-1)*2;return s<=7?'Easy':s<=12?'Medium':'Hard';}
 const wordMax=()=>Math.round(Math.max(30,Math.min(52,window.innerHeight*.056)));
-function fit(el,max){if(!el)return;let s=max;el.style.fontSize=s+'px';while(s>22&&el.scrollWidth>el.clientWidth+1){s-=2;el.style.fontSize=s+'px';}}
+function fit(el,max,min=22){if(!el)return;let s=max;el.style.fontSize=s+'px';while(s>min&&el.scrollWidth>el.clientWidth+1){s-=1;el.style.fontSize=s+'px';}}
+function fitPlay(){const l=$('#dec .lbl');if(l&&l.clientWidth)fit(l,$('#decode').classList.contains('rev')?20:30,14);}
 function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
@@ -620,13 +620,13 @@ $('#cc').addEventListener('click',e=>{
 
 function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
-function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();}
+function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();requestAnimationFrame(fitPlay);}
 const sinceFirst=()=>S.firstPlay?(Date.now()-S.firstPlay)/1000:0;
 const pointsNow=()=>S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
 let ptTick=0;
 function stopPtTick(){clearInterval(ptTick);ptTick=0;}
 function playLabel(){
-  $('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';
+  $('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';fitPlay();
   const v=$('#dec .pv');v.hidden=S.mode==='solo'||S.scoring==='adv';
   if(S.scoring==='timed'){
     if(!S.firstPlay)v.textContent='Guess fast: 3 pts';
@@ -644,7 +644,7 @@ function renderDecode(){
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
   ${!solo&&S.scoring==='adv'?`<div class="advp"><button class="sec" data-r="miss">Missed</button>${[1,2,3].map(n=>`<button class="go" data-r="got" data-p="${n}">+${n}</button>`).join('')}</div>`:`<div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>`}
   ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
-  $('#rv').innerHTML=h;$('#decode').classList.toggle('rev',S.revealed);
+  $('#rv').innerHTML=h;$('#decode').classList.toggle('rev',S.revealed);fitPlay();
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
 }
 $('#dec').addEventListener('click',()=>{
@@ -842,8 +842,9 @@ function micFail(e,slot){
 }
 $('#quit').addEventListener('click',()=>sheet('Leave this game?','Scores from this game will be cleared.',[['Keep playing','go',null],['Leave game','sec',()=>{stopTimer();cancelRec();stopPlay();renderSetup();go('setup');}]]));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&!rec.arming)stopRec();else cancelRec();halt();setTimeout(()=>{if(document.hidden&&!rec)closeMic();},300);}});
-window.addEventListener('resize',()=>{if($('#clue').classList.contains('on'))fit($('#word'),wordMax());if($('#rword'))fit($('#rword'),44);});
+window.addEventListener('resize',()=>{fitPlay();if($('#clue').classList.contains('on'))fit($('#word'),wordMax());if($('#rword'))fit($('#rword'),44);});
 
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitPlay());
 const boot=d=>{load(d);renderSetup();render();};
 window.claude?.hot?.snapshot?.(()=>settings());
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
