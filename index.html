@@ -94,7 +94,7 @@ main{position:relative;min-height:0;grid-row:2}
 <style>
 .brand{display:grid;gap:0;padding-top:6px}
 .brand h1{margin:0;font-family:Monoton,Bungee,sans-serif;font-weight:400;font-size:clamp(30px,9.4vw,54px);line-height:1.15;color:#ffe9fb;text-shadow:0 0 4px #fff,0 0 10px var(--pink),0 0 24px var(--pink),0 0 48px rgba(255,43,214,.6);animation:flicker 1.6s linear both}
-.mir{font-family:Monoton,Bungee,sans-serif;font-size:clamp(30px,9.4vw,54px);line-height:.9;transform:scaleX(-1);transform-origin:center;color:var(--cyan);text-shadow:0 0 10px var(--cyan);opacity:.32;height:.62em;overflow:hidden;width:max-content;max-width:100%}
+.mir{font-family:Monoton,Bungee,sans-serif;font-size:clamp(30px,9.4vw,54px);line-height:1.15;transform:scaleX(-1);transform-origin:center;color:var(--cyan);text-shadow:0 0 10px var(--cyan);opacity:.34;width:max-content;max-width:100%;white-space:nowrap}
 .sub{margin:0;font-size:17px;max-width:34em}
 .fld{display:grid;gap:8px}
 .fld>span{font-size:14px;font-weight:500;color:var(--mute)}
@@ -124,19 +124,10 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
     <div class="foot"><i></i><i></i></div>
   </div>
   <p class="sub">Say a secret word, hear it backward, then copy that backward sound. Your team plays your copy in reverse and guesses the word.</p>
-  <details>
-    <summary>How a turn works</summary>
-    <ol>
-      <li>You see a word, say <b>Pineapple</b>. Record yourself saying it normally.</li>
-      <li>Tap <b>Play in reverse</b> and listen. It sounds like "elppaenip".</li>
-      <li>Record yourself copying that backward sound. This is the hard part.</li>
-      <li>Hand over the phone. Your team taps <b>Decode</b>, which flips your take back around, and shouts guesses.</li>
-    </ol>
-  </details>
   <div class="fld"><span>Game mode</span><div class="seg" id="mode"><button data-mode="teams">Pass and play</button><button data-mode="solo">Solo practice</button></div></div>
   <div class="fld" id="teamf"><span>Teams</span><div id="teams"></div></div>
   <div class="fld"><span>Categories (pick any)</span><div class="chips" id="cats"></div></div>
-  <div class="fld"><span>Turn timer</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="45">45s</button><button data-timer="60">60s</button><button data-timer="90">90s</button></div></div>
+  <div class="fld"><span>Guess timer, starts when the team taps Decode</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
   <div class="fld" id="ptsf"><span>Points per correct guess</span><div class="seg" id="pts"><button data-pts="1">1</button><button data-pts="2">2</button><button data-pts="3">3</button></div></div>
   <div class="startbar"><button class="go big d" data-start>Start the game</button></div>
 </section>
@@ -296,7 +287,7 @@ const IC={
  arrow:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
  x:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 
-const S={mode:'teams',teams:[{name:DEF[0],score:0},{name:DEF[1],score:0}],cats:[],timer:60,pts:1,turn:0,deck:[],word:'',cat:'',orig:null,origR:null,take:null,takeR:null,heard:false,decodes:0,revealed:false,timesUp:false,end:0,solo:{played:0,nailed:0}};
+const S={mode:'teams',teams:[{name:DEF[0],score:0},{name:DEF[1],score:0}],cats:[],timer:45,pts:1,turn:0,deck:[],word:'',cat:'',orig:null,origR:null,take:null,takeR:null,heard:false,decodes:0,revealed:false,timesUp:false,end:0,solo:{played:0,nailed:0}};
 
 /* ---------- settings ---------- */
 function load(d){
@@ -306,10 +297,10 @@ function load(d){
   if(o.mode==='solo'||o.mode==='teams')S.mode=o.mode;
   if(Array.isArray(o.teams)&&o.teams.length>=2)S.teams=o.teams.slice(0,4).map((t,i)=>({name:String(t&&t.name||DEF[i]).slice(0,24),score:0}));
   if(Array.isArray(o.cats))S.cats=o.cats.filter(c=>CATS[c]);
-  if([0,45,60,90].includes(o.timer))S.timer=o.timer;
+  if([0,30,45,60].includes(o.guess))S.timer=o.guess;
   if([1,2,3].includes(o.pts))S.pts=o.pts;
 }
-const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,timer:S.timer,pts:S.pts});
+const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,guess:S.timer,pts:S.pts});
 function save(){try{localStorage.setItem('backwords',JSON.stringify(settings()))}catch(e){}}
 
 function renderSetup(){
@@ -514,6 +505,7 @@ function fit(el,max){if(!el)return;let s=max;el.style.fontSize=s+'px';while(s>22
 function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
+  if(id!=='decode')stopTimer();
   if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),52));ensureMic().catch(e=>micFail(e,null));}
   else closeMic();
 }
@@ -526,9 +518,9 @@ function start(){
   S.turn=0;S.deck=[];S.word='';S.solo={played:0,nailed:0};save();
   AC();begin();
 }
-function begin(){if(S.mode==='teams')showGate();else{newRound();startTimer();go('clue');}}
+function begin(){if(S.mode==='teams')showGate();else{newRound();go('clue');}}
 function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
-$('#gshow').addEventListener('click',()=>{AC();newRound();startTimer();go('clue');});
+$('#gshow').addEventListener('click',()=>{AC();newRound();go('clue');});
 
 function newRound(){
   cancelRec();stopPlay();
@@ -569,7 +561,7 @@ $('#cc').addEventListener('click',e=>{
 
 function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
-function toDecode(){S.decodes=0;S.revealed=S.timesUp;renderDecode();go('decode');}
+function toDecode(){S.decodes=0;S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();}
 function countText(){$('#dcount').textContent=S.decodes?`Played ${S.decodes} ${S.decodes===1?'time':'times'}`:'Play it as many times as you need';}
 function renderDecode(){
   const solo=S.mode==='solo';
@@ -591,13 +583,13 @@ $('#dec').addEventListener('click',()=>{
 });
 $('#rv').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const r=b.dataset.r;
-  if(r==='reveal'){S.revealed=true;renderDecode();}
+  if(r==='reveal'){stopTimer();S.revealed=true;renderDecode();}
   else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward take','fwd'],[S.takeR,'B','Decoded','rev']].filter(x=>x[0]));
   else if(r==='got'||r==='miss')score(r==='got');
 });
 function score(got){
   stopTimer();stopPlay();
-  if(S.mode==='solo'){S.solo.played++;if(got)S.solo.nailed++;toast(got?'Nice decoding.':'That one got scrambled.');newRound();startTimer();go('clue');return;}
+  if(S.mode==='solo'){S.solo.played++;if(got)S.solo.nailed++;toast(got?'Nice decoding.':'That one got scrambled.');newRound();go('clue');return;}
   const t=S.teams[S.turn];if(got)t.score+=S.pts;
   $('#bmsg').textContent=got?`${t.name} scores ${S.pts}`:`No points for ${t.name}`;
   S.turn=(S.turn+1)%S.teams.length;board();
@@ -615,7 +607,7 @@ $('#fresh').addEventListener('click',()=>{renderSetup();go('setup');});
 
 /* ---------- timer ---------- */
 let tick=0;
-function stopTimer(){clearInterval(tick);tick=0;$('#clock').classList.remove('hot');}
+function stopTimer(){clearInterval(tick);tick=0;const c=$('#clock');c.classList.remove('hot');c.hidden=true;}
 function startTimer(){
   stopTimer();const c=$('#clock');
   if(!S.timer){c.hidden=true;return;}
@@ -624,7 +616,7 @@ function startTimer(){
 function tickF(){
   const left=Math.max(0,Math.ceil((S.end-Date.now())/1000)),c=$('#clock');
   c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');c.classList.toggle('hot',left<=10);
-  if(left<=0){stopTimer();cancelRec();stopPlay();buzz();S.timesUp=true;S.revealed=true;renderDecode();go('decode');}
+  if(left<=0){stopTimer();stopPlay();buzz();S.timesUp=true;S.revealed=true;renderDecode();}
 }
 
 /* ---------- sheet, toast, mic help ---------- */
