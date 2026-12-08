@@ -485,12 +485,26 @@ function cancelRec(){if(!rec)return;const r=rec;rec=null;r.cancelled=true;if(col
 
 function halt(){const db=$('#dec');if(db)db.classList.remove('playing');if(!cur)return;const c=cur;cur=null;try{c.s.onended=null;c.s.stop()}catch(e){}c.t.prog=-1;setMode(c.t,'');drawTape(c.t);}
 function stopPlay(){chainId++;halt();}
+/* Loud playback: squeeze the peaks, then lift the whole clip, so quiet speech comes up about 4 dB without crackling */
+let OUT=null;
+function voiceOut(){
+  if(OUT&&OUT.context===ctx)return OUT;
+  const c=ctx.createDynamicsCompressor(),g=ctx.createGain();
+  c.threshold.value=-30;c.knee.value=10;c.ratio.value=12;c.attack.value=.002;c.release.value=.15;
+  g.gain.value=2.5;
+  c.connect(g);g.connect(ctx.destination);OUT=c;return c;
+}
 function play(B,t,mode,onend){
   halt();if(!B)return;AC();
-  const s=ctx.createBufferSource();s.buffer=B;s.connect(ctx.destination);
-  const t0=ctx.currentTime+0.03;s.start(t0);
+  /* iPhones turn playback down while the mic is open, so pause the mic while a clip plays and reopen it after */
+  const paused=!!mic&&!rec;if(paused)closeMic();
+  const s=ctx.createBufferSource();s.buffer=B;s.connect(voiceOut());
+  const t0=ctx.currentTime+(paused?.12:.03);s.start(t0);
   cur={s,t,t0,dur:B.duration};t.B=B;t.prog=0;setMode(t,mode);if(mode==='rev')flip(t);
-  s.onended=()=>{if(cur&&cur.s===s){cur=null;t.prog=-1;setMode(t,'');drawTape(t);if(onend)onend();}};
+  s.onended=()=>{
+    if(cur&&cur.s===s){cur=null;t.prog=-1;setMode(t,'');drawTape(t);if(onend)onend();}
+    if(!cur&&!rec&&!mic&&$('#clue').classList.contains('on'))ensureMic().catch(()=>{});
+  };
   loop();
 }
 function chain(list){
