@@ -666,7 +666,7 @@ function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span c
 function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s recorded</small></div><button class="ib" data-a="fwd" data-s="${slot}" aria-label="Play ${name.toLowerCase()} forward">${IC.play}</button><button class="ib" data-a="rec" data-s="${slot}" aria-label="Record ${name.toLowerCase()} again" ${rec?'disabled':''}>${IC.redo}</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Say the word the normal way. Tap record, say it, tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Tap Finish to hear it flipped back.':'Happy with it? Tap Finish to pass the phone.'];
+  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Tap Finish to hear it flipped back.':'Happy with it? Tap Finish to pass the phone.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
