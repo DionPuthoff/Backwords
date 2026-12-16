@@ -153,13 +153,23 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .gate h2{margin:0;font-size:clamp(36px,11vw,52px);line-height:1.04;overflow-wrap:anywhere;text-shadow:0 0 10px var(--pink),0 0 28px rgba(255,43,214,.7)}
 .gate p{margin:0;font-size:17px}
 .gate .kicker{font-size:34px}
+/* the neon "Headphones on" sign that warns guessers before the word is said out loud */
+.hsign{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 16px 18px;border-radius:22px;background:#10052a;border:3px solid var(--pink);box-shadow:0 0 26px rgba(255,43,214,.55),inset 0 0 22px rgba(255,43,214,.18);text-align:center}
+.hsign svg{color:var(--cyan);filter:drop-shadow(0 0 8px var(--cyan))}
+.gate .hsign .hs{font-family:Yellowtail,cursive;font-size:40px;line-height:1;color:#ffe9fb;text-shadow:0 0 8px var(--pink),0 0 22px var(--pink)}
+.gate .hsign .hb{font-size:15px;color:rgba(236,224,255,.9)}
 </style>
 <section id="gate" class="scr">
   <div class="gate">
     <p class="kicker">Up next</p>
     <h2 class="d" id="gname">Team Tape</h2>
-    <p>Pick one player to give the clue. Everyone else on the team looks away until the phone comes back.</p>
-    <p class="mute" id="gcat">Random Mix</p>
+    <p>Pick one player to give the clue.</p>
+    <div class="hsign" role="note">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+      <p class="hs">Headphones on</p>
+      <p class="hb">Guessers, throw on some headphones with music so that you don't hear the word.</p>
+    </div>
+    <p class="mute" id="gcat" hidden>Random Mix</p>
     <button class="go big d" id="gshow">Show me the word</button>
   </div>
 </section>
