@@ -635,6 +635,7 @@ function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
   if(id!=='decode'){stopTimer();stopPtTick();}
+  if(id==='setup')letSleep();
   if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),wordMax()));ensureMic().catch(e=>micFail(e,null));}
   else closeMic();
 }
@@ -642,7 +643,14 @@ function chips(){
   $('#chips').innerHTML=S.mode==='solo'?`<span class="tc cur">Solo: ${S.solo.nailed} of ${S.solo.played} guessed</span>`:S.teams.map((t,i)=>`<span class="tc${i===S.turn?' cur':''}">${esc(t.name)}<b>${t.score}</b></span>`).join('');
 }
 function prewarm(loud){ensureMic().then(m=>{if(m&&loud)toast('Mic ready.');}).catch(e=>micFail(e,null));}
+/* keep the screen on during a game: phones dim and lock while a team thinks, and a locked screen cuts the mic.
+   The browser drops the lock when the page is hidden, so take it again on return. */
+let wake=null;
+async function keepAwake(){if(!('wakeLock' in navigator))return;try{if(!wake||wake.released)wake=await navigator.wakeLock.request('screen');}catch(e){}}
+function letSleep(){if(wake){wake.release().catch(()=>{});wake=null;}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#setup').classList.contains('on'))keepAwake();});
 function start(){
+  keepAwake();
   S.teams.forEach((t,i)=>{t.name=t.name.trim()||DEF[i];t.score=0;});
   S.turn=0;S.deck=[];S.word='';S.solo={played:0,nailed:0};S.log=[];S.skips=[0,0,0,0];save();
   AC();begin();
