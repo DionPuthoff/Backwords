@@ -163,14 +163,17 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .stp i.done{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 .stp i.now{background:var(--pink);box-shadow:0 0 10px var(--pink)}
 #cc{display:grid;gap:12px}
-.revb{width:100%;min-height:80px;border-radius:22px;background:linear-gradient(100deg,#ff2bd6,#ff6a3d);color:#fff;font-size:clamp(21px,6.4vw,27px);display:flex;align-items:center;justify-content:center;gap:12px;text-shadow:0 0 10px rgba(255,255,255,.7);box-shadow:inset 0 0 0 2px rgba(255,220,250,.65),0 0 32px rgba(255,43,214,.6),0 6px 0 #8c0f78;transition:transform .08s,box-shadow .08s}
-.revb:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,220,250,.65),0 0 32px rgba(255,43,214,.6),0 2px 0 #8c0f78}
+/* one glowing primary button at a time; Play in reverse drops to an outline once it has been heard */
+.prim{position:relative;width:100%;min-height:74px;border-radius:22px;border:0;background:linear-gradient(100deg,#ff2bd6,#ff6a3d);color:#fff;font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:clamp(19px,6vw,24px);display:flex;align-items:center;justify-content:center;gap:12px;text-shadow:0 0 10px rgba(255,255,255,.7);box-shadow:inset 0 0 0 2px rgba(255,220,250,.65),0 0 30px rgba(255,43,214,.6),0 6px 0 #8c0f78;transition:transform .08s,box-shadow .08s}
+.prim::after{content:"";position:absolute;inset:-6px;border-radius:26px;border:2px solid rgba(255,107,200,.8);animation:ringP 1.8s ease-out infinite;pointer-events:none}
+.prim:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,220,250,.65),0 0 30px rgba(255,43,214,.6),0 2px 0 #8c0f78}
+.prim:disabled::after{animation:none;opacity:0}
+.prim .dot{width:16px;height:16px;flex:none;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.prim .sq{width:15px;height:15px;flex:none;border-radius:3px;background:#fff;animation:blink 1s steps(2) infinite}
+.ghost{width:100%;min-height:54px;border-radius:18px;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(100deg,#ff2bd6,#ff6a3d) border-box;color:#ff9be4;font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+.ghost svg{width:26px;height:20px}
+@keyframes ringP{0%{transform:scale(.97);opacity:.9}100%{transform:scale(1.06);opacity:0}}
 .big:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px #fff3c4,0 0 28px rgba(255,178,30,.55),0 2px 0 #9a5800}
-.recb{width:100%;min-height:62px;border-radius:18px;background:#1d0610;color:#ff7480;border:2px solid var(--red);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;text-shadow:0 0 8px rgba(255,59,78,.85);box-shadow:0 0 18px rgba(255,59,78,.45),inset 0 0 14px rgba(255,59,78,.2)}
-.recb .dot{width:16px;height:16px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
-.recb.on{background:var(--red);color:#fff;text-shadow:none;box-shadow:0 0 32px rgba(255,59,78,.75)}
-.recb .sq{width:15px;height:15px;border-radius:3px;background:#fff}
-.recb.on .sq{animation:blink 1s steps(2) infinite}
 #recs{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:left}
 .trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;background:var(--well);border:1px solid var(--edge);border-radius:16px;padding:7px 7px 7px 10px}
 .tn{display:grid;line-height:1.2}
@@ -241,8 +244,8 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .skip{min-height:40px}
 .ins{font-size:15px;min-height:0;gap:6px}
 #cc{gap:9px}
-.revb{min-height:64px}
-.recb{min-height:54px}
+.prim{min-height:62px}
+.ghost{min-height:48px}
 .trk{padding:4px 4px 4px 10px}
 .go{min-height:52px}
 #decode h2{font-size:clamp(24px,7vw,32px)}
@@ -658,21 +661,21 @@ $('#skip').addEventListener('click',()=>{if(S.skips)S.skips[S.mode==='teams'?S.t
 
 let lastStep=0;
 const step=()=>!S.orig?1:!S.heard?2:!S.take?3:4;
-function recBtn(slot,label){return `<button class="recb" data-a="rec" data-s="${slot}"><span class="dot"></span>${label}</button>`;}
-function stopBtn(){return rec.arming?'<button class="recb on" data-a="stop"><span class="sq"></span>Opening the mic</button>':'<button class="recb on" data-a="stop"><span class="sq"></span>Stop <span id="recs">0.0s</span></button>';}
+function recBtn(slot,label){return `<button class="prim" data-a="rec" data-s="${slot}"><span class="dot"></span>${label}</button>`;}
+function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span class="sq"></span>Opening the mic</button>':'<button class="prim" data-a="stop"><span class="sq"></span>Stop <span id="recs">0.0s</span></button>';}
 function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s recorded</small></div><button class="ib" data-a="fwd" data-s="${slot}" aria-label="Play ${name.toLowerCase()} forward">${IC.play}</button><button class="ib" data-a="rec" data-s="${slot}" aria-label="Record ${name.toLowerCase()} again" ${rec?'disabled':''}>${IC.redo}</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Say the word the normal way. Tap record, say it, tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Hear it flipped back and see what comes out.':'Happy with it? Hand the phone to your team.'];
+  const INS=['','Say the word the normal way. Tap record, say it, tap stop.','Tap <b>Play in reverse</b> and listen closely. Replay it as often as you like.','Now copy that backward sound out loud, as close as you can get it.',solo?'Happy with it? Tap Finish to hear it flipped back.':'Happy with it? Tap Finish to pass the phone.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
   if(rec&&rec.slot==='orig')h+=stopBtn();else if(!S.orig)h+=recBtn('orig','Record the word');else h+=trk('A','Original',S.orig,'orig');
-  if(S.orig)h+=`<button class="revb d" data-a="rev" ${busy?'disabled':''}>${IC.rev}Play in reverse</button>`;
+  if(S.orig)h+=`<button class="${S.heard?'ghost':'prim'}" data-a="rev" ${busy?'disabled':''}>${IC.rev}Play in reverse</button>`;
   if(S.orig&&(S.heard||S.take||(rec&&rec.slot==='take'))){
     if(rec&&rec.slot==='take')h+=stopBtn();else if(!S.take)h+=recBtn('take','Record it backward');else h+=trk('B','Backward take',S.take,'take');
   }
-  if(S.take&&!busy)h+=`<button class="go" data-a="hand">${solo?'Hear it flipped':'Hand it over'} ${IC.arrow}</button>`;
+  if(S.take&&!busy)h+=`<button class="prim" data-a="hand">Finish ${IC.arrow}</button>`;
   $('#cc').innerHTML=h;
   if(st!==lastStep&&$('#clue').classList.contains('on')){const el=$('#cc').lastElementChild;if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}));}
   lastStep=st;
