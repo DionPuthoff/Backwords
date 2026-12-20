@@ -186,12 +186,17 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 /* once the backward copy is recorded the word folds into a slim bar, so nobody peeks when the phone is passed */
 .pill{position:relative;flex:none;min-height:36px;padding:0 8px;border-radius:999px;background:rgba(255,194,61,.12);border:1px solid rgba(255,194,61,.5);color:#ffe08a;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .pill[hidden]{display:none}
-.hbar{position:relative;display:none;align-items:center;gap:10px}
-.hbar .hi{color:var(--amber);display:grid}
-.hbar .ht{flex:1;font-weight:700;font-size:15px;color:#ffe9b0}
-.card.hid{padding:12px 12px 12px 20px}
-.card.hid .meta,.card.hid .word{display:none}
-.card.hid .hbar{display:flex}
+.ww{position:relative}
+.ww .word{transition:filter .45s ease,opacity .45s ease}
+.card.hid{cursor:pointer}
+.card.hid .word{filter:blur(9px) saturate(.4);opacity:.4;user-select:none;-webkit-user-select:none}
+.hov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transform:scale(1.18);transition:opacity .3s ease,transform .3s ease}
+.card.hid .hov{opacity:1;transform:none}
+.hl{text-align:center;font-size:24px;line-height:1;letter-spacing:.1em;color:#fff;text-shadow:-2px 0 #ff2bd6,2px 0 #22e4ff,0 2px 8px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}
+.card.hid .hl{animation:cdrift 4.2s ease-in-out infinite}
+.hl small{display:block;margin-top:2px;font-family:Rubik,system-ui,sans-serif;font-size:11px;font-weight:700;letter-spacing:.04em;text-shadow:0 1px 4px rgba(0,0,0,.95)}
+@keyframes cdrift{0%,100%{text-shadow:-2px 0 #ff2bd6,2px 0 #22e4ff,0 2px 8px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}50%{text-shadow:2px 0 #ff2bd6,-2px 0 #22e4ff,0 2px 8px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}}
+@media (prefers-reduced-motion:reduce){.card.hid .hl{animation:none}.ww .word,.hov{transition:none}}
 .word{position:relative;font-size:52px;line-height:1.04;margin:4px 6px 0 0;color:#fff;overflow-wrap:normal;word-break:keep-all;white-space:normal;text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 38px rgba(255,43,214,.5)}
 .ins{display:grid;gap:8px;margin:0;font-size:17px;min-height:3.2em}
 .stp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -226,8 +231,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 <section id="clue" class="scr">
   <div class="card" id="wcard">
     <div class="meta"><span id="wcat">Animals</span><span class="diff" id="wdiff">Easy</span><span class="sp"></span><button class="pill" id="whide" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button><button class="skip" id="skip">Skip</button></div>
-    <div class="word d" id="word">Pineapple</div>
-    <div class="hbar"><span class="hi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span><span class="ht">Word hidden</span><button class="pill" id="wshow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Show</button></div>
+    <div class="ww"><div class="word d" id="word">Pineapple</div><div class="hov" aria-hidden="true"><span class="hl d">Hidden<small>Tap to show</small></span></div></div>
   </div>
   <div class="tape" id="tclue"></div>
   <p class="ins" id="ins"></p>
@@ -752,15 +756,17 @@ function newRound(){
   $('#word').textContent=w;$('#wcat').textContent=c;const df=diff(w);$('#wdiff').textContent=df;$('#wdiff').dataset.l=df;
   render();requestAnimationFrame(()=>fit($('#word'),wordMax()));
 }
-$('#wshow').addEventListener('click',()=>{S.hidden=false;render();});
-$('#whide').addEventListener('click',()=>{S.hidden=true;render();$('#wshow').focus();});
+/* a hidden word shows again with a tap anywhere on the card (Skip and Hide keep their own jobs) */
+$('#wcard').addEventListener('click',e=>{if(!S.hidden||e.target.closest('button'))return;S.hidden=false;render();});
+$('#wcard').addEventListener('keydown',e=>{if(S.hidden&&e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.hidden=false;render();}});
+$('#whide').addEventListener('click',()=>{S.hidden=true;render();$('#wcard').focus();});
 $('#skip').addEventListener('click',()=>{if(S.skips)S.skips[S.mode==='teams'?S.turn:0]++;newRound();toast('Skipped. New word.');});
 
 let lastStep=0;
 const step=()=>!S.orig?1:!S.heard?2:!S.take?3:4;
 function recBtn(slot,label){return `<button class="prim" data-a="rec" data-s="${slot}"><span class="dot"></span>${label}</button>`;}
 function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span class="sq"></span>Opening the mic</button>':'<button class="prim" data-a="stop"><span class="sq"></span>Stop <span id="recs">0.0s</span></button>';}
-function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s</small></div><button class="chip" data-a="fwd" data-s="${slot}" aria-label="Listen to the ${name.toLowerCase()}">${IC.play}Listen</button><button class="chip rd" data-a="rec" data-s="${slot}" aria-label="Redo the ${name.toLowerCase()}" ${rec?'disabled':''}>${IC.redo}Redo</button></div>`;}
+function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s</small></div><button class="chip" data-a="fwd" data-s="${slot}" aria-label="Listen to the ${name.toLowerCase()}">${IC.play}Listen</button><button class="chip rd" data-a="redo" data-s="${slot}" aria-label="Redo the ${name.toLowerCase()}" ${rec?'disabled':''}>${IC.redo}Redo</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
   const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
@@ -775,7 +781,11 @@ function render(){
   if(S.take&&!busy)h+=`<button class="prim" data-a="hand">Finish ${IC.arrow}</button>`;
   $('#cc').innerHTML=h;
   const hid=!!S.hidden,card=$('#wcard');
-  if(card.classList.contains('hid')!==hid){card.classList.toggle('hid',hid);if(!hid)requestAnimationFrame(()=>fit($('#word'),wordMax()));}
+  if(card.classList.contains('hid')!==hid){
+    card.classList.toggle('hid',hid);
+    if(hid){card.setAttribute('role','button');card.tabIndex=0;card.setAttribute('aria-label','Word hidden. Tap to show the word');}
+    else{card.removeAttribute('role');card.removeAttribute('tabindex');card.removeAttribute('aria-label');}
+  }
   $('#whide').hidden=solo||!S.take||busy||hid;
   if(st!==lastStep&&$('#clue').classList.contains('on')){const el=$('#cc').lastElementChild;if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}));}
   lastStep=st;
@@ -783,6 +793,14 @@ function render(){
 $('#cc').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a,s=b.dataset.s;
   if(a==='rec'){if(s==='orig')S.hidden=false;startRec(s);}
+  /* Redo steps back to how the screen looked before that recording, so the next step has the one glowing button again */
+  else if(a==='redo'){
+    stopPlay();S.hidden=false;
+    if(s==='orig'){S.orig=S.origR=S.take=S.takeR=null;S.heard=false;T.clue.B=null;setLabel(T.clue,'A','Blank tape');}
+    else{S.take=S.takeR=null;T.clue.B=S.origR;setLabel(T.clue,'A','Original, backward');}
+    T.clue.prog=-1;drawTape(T.clue);render();
+    const nb=$('#cc [data-a=rec]');if(nb)nb.focus();
+  }
   else if(a==='stop')stopRec();
   else if(a==='rev'){S.heard=true;setLabel(T.clue,'A','Original, backward');play(S.origR,T.clue,'rev');render();}
   else if(a==='fwd'){const o=s==='orig';setLabel(T.clue,o?'A':'B',o?'Original':'Backward copy');play(o?S.orig:S.take,T.clue,'fwd');}
