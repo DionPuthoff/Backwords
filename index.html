@@ -70,7 +70,7 @@ main{position:relative;min-height:0;grid-row:2}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;gap:14px;padding:12px 16px calc(22px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 .scr.on{display:flex;animation:in .28s ease both}
 .tape{background:linear-gradient(#1a0a3a,#0f0428);border-radius:22px;padding:10px 10px 0;border:2px solid rgba(34,228,255,.6);box-shadow:0 0 0 1px rgba(34,228,255,.15),0 0 26px rgba(34,228,255,.3),inset 0 0 22px rgba(34,228,255,.08);flex:none;transition:box-shadow .3s,border-color .3s}
-.tape.rev{border-color:var(--pink);box-shadow:0 0 0 1px rgba(255,43,214,.2),0 0 36px rgba(255,43,214,.55),inset 0 0 24px rgba(255,43,214,.14)}
+.tape.rev,.tape.pk{border-color:var(--pink);box-shadow:0 0 0 1px rgba(255,43,214,.2),0 0 36px rgba(255,43,214,.55),inset 0 0 24px rgba(255,43,214,.14)}
 .tape.rec{border-color:var(--red);box-shadow:0 0 0 1px rgba(255,59,78,.2),0 0 34px rgba(255,59,78,.55),inset 0 0 24px rgba(255,59,78,.14)}
 .lab{display:flex;align-items:center;gap:8px;padding:7px 10px 16px;border-radius:12px 12px 6px 6px;background-color:#f4edff;color:#1a0838;background-image:linear-gradient(var(--pink),var(--pink)),linear-gradient(var(--cyan),var(--cyan));background-size:100% 4px;background-position:0 calc(100% - 7px),0 calc(100% - 2px);background-repeat:no-repeat}
 .sd{width:26px;height:26px;flex:none;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:13px}
@@ -587,7 +587,7 @@ function reverse(B){
 function store(slot,B){
   if(slot==='orig'){S.orig=B;S.origR=reverse(B);setLabel(T.clue,'A','Original');}
   else{S.take=B;S.takeR=reverse(B);setLabel(T.clue,'B','Backward copy');if(S.mode==='teams')S.hidden=true;}
-  T.clue.B=B;T.clue.prog=-1;drawTape(T.clue);render();
+  setTone(T.clue,'blue');T.clue.B=B;T.clue.prog=-1;drawTape(T.clue);render();
 }
 
 async function startRec(slot){
@@ -637,7 +637,7 @@ function play(B,t,mode,onend){
   const paused=!!mic&&!rec;if(paused)closeMic();
   const s=ctx.createBufferSource();s.buffer=B;s.connect(voiceOut());
   const t0=ctx.currentTime+(paused?.12:.03);s.start(t0);
-  cur={s,t,t0,dur:B.duration};t.B=B;t.prog=0;setMode(t,mode);if(mode==='rev')flip(t);
+  cur={s,t,t0,dur:B.duration};t.B=B;t.prog=0;setMode(t,mode);if(setTone(t,mode==='rev'?'pink':'blue'))flip(t);
   s.onended=()=>{
     if(cur&&cur.s===s){cur=null;t.prog=-1;setMode(t,'');drawTape(t);if(onend)onend();}
     if(!cur&&!rec&&!mic&&$('#clue').classList.contains('on'))ensureMic().catch(()=>{});
@@ -668,12 +668,14 @@ function drawTape(t){
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r);}
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
   const n=Math.max(18,Math.floor(W/7)),bw=W/n,mid=H/2;let v=null;
+  /* the colour swaps halfway through the flip, when the waveform is edge-on */
+  const pk=((t.flipT&&performance.now()-t.flipT<200)?t.prevTone:t.tone)==='pink';
   if(t.live){v=[];const L=t.live;for(let i=0;i<n;i++){const x=L[L.length-n+i];v.push(x==null?0:Math.min(1,Math.sqrt(x)*1.4));}}
   else if(t.B)v=peaks(t.B,n);else if(t.fake)v=t.fake(n);
   if(!v){g.fillStyle='rgba(34,228,255,.35)';g.fillRect(10,mid-1,W-20,2);return;}
   for(let i=0;i<n;i++){
     const h=Math.max(3,v[i]*(H-16)),done=t.prog>=0&&(i+.5)/n<=t.prog,x=i*bw+bw*.2,w=bw*.6;
-    const c=t.live?'#ff3b4e':done?'#ff2bd6':t.prog>=0?'rgba(255,255,255,.3)':'#6ff0ff';
+    const c=t.live?'#ff3b4e':done?(pk?'#ff2bd6':'#22e4ff'):t.prog>=0?'rgba(255,255,255,.3)':(pk?'#ff7ee0':'#6ff0ff');
     if(t.live||done||t.prog<0){g.globalAlpha=.22;g.fillStyle=c;rr(g,x-2,mid-h/2-3,w+4,h+6,Math.min(5,bw*.45));g.globalAlpha=1;}
     g.fillStyle=c;rr(g,x,mid-h/2,w,h,Math.min(3,bw*.3));
   }
@@ -685,7 +687,9 @@ function mkTape(el){
 }
 function setMode(t,m){t.el.classList.remove('fwd','rev','rec');if(m)t.el.classList.add(m);t.st.textContent={rec:'Rec',fwd:'Forward',rev:'Reverse'}[m]||'';}
 function setLabel(t,side,text){t.sd.textContent=side;t.lt.textContent=text;}
-function flip(t){const w=t.el.querySelector('.win');w.classList.remove('flip');void w.offsetWidth;w.classList.add('flip');}
+function flip(t){const w=t.el.querySelector('.win');w.classList.remove('flip');void w.offsetWidth;w.classList.add('flip');t.flipT=performance.now();setTimeout(()=>drawTape(t),210);}
+/* a tape stays pink after a reverse play and blue after a forward one; it flips over only when the colour changes */
+function setTone(t,tone){const was=t.tone||'blue';t.prevTone=was;t.tone=tone;t.el.classList.toggle('pk',tone==='pink');if(was===tone)t.flipT=0;return was!==tone;}
 function loop(){
   cancelAnimationFrame(raf);
   const f=()=>{
@@ -752,7 +756,7 @@ function newRound(){
   cancelRec();stopPlay();
   const[w,c]=draw();S.word=w;S.cat=c;
   S.orig=S.origR=S.take=S.takeR=null;S.heard=false;S.hidden=false;S.decodes=0;S.revealed=false;S.timesUp=false;
-  for(const t of [T.clue,T.dec]){t.B=null;t.prog=-1;t.live=null;setMode(t,'');setLabel(t,'A','Blank tape');drawTape(t);}
+  for(const t of [T.clue,T.dec]){t.B=null;t.prog=-1;t.live=null;setMode(t,'');setTone(t,'blue');setLabel(t,'A','Blank tape');drawTape(t);}
   $('#word').textContent=w;$('#wcat').textContent=c;const df=diff(w);$('#wdiff').textContent=df;$('#wdiff').dataset.l=df;
   render();requestAnimationFrame(()=>fit($('#word'),wordMax()));
 }
@@ -796,8 +800,8 @@ $('#cc').addEventListener('click',e=>{
   /* Redo steps back to how the screen looked before that recording, so the next step has the one glowing button again */
   else if(a==='redo'){
     stopPlay();S.hidden=false;
-    if(s==='orig'){S.orig=S.origR=S.take=S.takeR=null;S.heard=false;T.clue.B=null;setLabel(T.clue,'A','Blank tape');}
-    else{S.take=S.takeR=null;T.clue.B=S.origR;setLabel(T.clue,'A','Original, backward');}
+    if(s==='orig'){S.orig=S.origR=S.take=S.takeR=null;S.heard=false;T.clue.B=null;setTone(T.clue,'blue');setLabel(T.clue,'A','Blank tape');}
+    else{S.take=S.takeR=null;T.clue.B=S.origR;setTone(T.clue,'pink');setLabel(T.clue,'A','Original, backward');}
     T.clue.prog=-1;drawTape(T.clue);render();
     const nb=$('#cc [data-a=rec]');if(nb)nb.focus();
   }
@@ -809,7 +813,7 @@ $('#cc').addEventListener('click',e=>{
 
 function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
-function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;S.guessSec=null;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');startTimer();requestAnimationFrame(fitPlay);}
+function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;S.guessSec=null;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');armTimer();requestAnimationFrame(fitPlay);}
 const sinceFirst=()=>S.firstPlay?(Date.now()-S.firstPlay)/1000:0;
 const pointsNow=()=>S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
 let ptTick=0;
@@ -827,7 +831,7 @@ function renderDecode(){
   $('#dh').textContent=solo?'Listen up':S.teams[S.turn].name+', listen up';
   $('#dsub').textContent=S.takeR?'Press play to hear the backward take flipped back around. Shout out your guess.':'No backward take was recorded this turn.';
   const d=$('#dec');d.disabled=!S.takeR;d.classList.toggle('played',S.decodes>0);d.classList.remove('playing');playLabel();
-  setLabel(T.dec,'B',S.take?'Sealed take':'Blank tape');T.dec.B=S.take;T.dec.prog=-1;drawTape(T.dec);
+  setLabel(T.dec,'B',S.take?'Sealed take':'Blank tape');T.dec.B=S.take;T.dec.prog=-1;setTone(T.dec,'blue');drawTape(T.dec);
   let h='';
   if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
@@ -837,7 +841,9 @@ function renderDecode(){
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
 }
 $('#dec').addEventListener('click',()=>{
-  if(!S.takeR)return;stopPlay();S.decodes++;
+  if(!S.takeR)return;stopPlay();
+  if(!tick&&!S.revealed)startTimer();
+  S.decodes++;
   if(!S.firstPlay&&!S.revealed)S.firstPlay=Date.now();
   if(S.scoring==='timed'&&!S.revealed&&!ptTick){stopPtTick();ptTick=setInterval(()=>{if(S.revealed||!$('#decode').classList.contains('on'))stopPtTick();else playLabel();},250);}const d=$('#dec');d.classList.add('played');playLabel();
   setLabel(T.dec,'B','Flipped back');play(S.takeR,T.dec,'rev',()=>d.classList.remove('playing'));d.classList.add('playing');
@@ -888,7 +894,7 @@ function renderReview(){
   const hard=hits.filter(x=>x!==best).sort((a,b)=>diffN(b.word)-diffN(a.word))[0];
   if(hard)reel.push({k:'Hardest word cracked',x:hard,m:`${diff(hard.word)} word, guessed after ${hard.listens} ${hard.listens===1?'listen':'listens'}`});
   $('#tend').hidden=!reel.length;
-  setLabel(T.end,'B','Blooper reel');T.end.B=reel[0]?reel[0].x.take:null;T.end.prog=-1;drawTape(T.end);
+  setLabel(T.end,'B','Blooper reel');T.end.B=reel[0]?reel[0].x.take:null;T.end.prog=-1;setTone(T.end,'blue');drawTape(T.end);
   $('#clips').innerHTML=reel.length?reel.map((r,i)=>`<div class="clip"><p class="ck">${r.k}</p><p class="cw d">${esc(r.x.word)}</p><p class="cm">${esc(tn(r.x.team))} · ${esc(r.m)}</p><div class="cb${VMIME?'':' one'}"><button class="go" data-clip="${i}" data-how="chain">${IC.play}Whole chain</button>${VMIME?`<button class="sec" data-clip="${i}" data-how="share">${IC.share}Share</button>`:''}</div></div>`).join(''):'<p class="cm">No recordings to replay from this game.</p>';
   $('#reelall').hidden=!VMIME||reel.length<2;
   /* totals */
@@ -1108,6 +1114,12 @@ $('#fresh').addEventListener('click',()=>{stopPlay();renderSetup();go('setup');}
 /* ---------- timer ---------- */
 let tick=0;
 function stopTimer(){clearInterval(tick);tick=0;const c=$('#clock');c.classList.remove('hot');c.hidden=true;}
+/* the guess clock shows the full time and waits; it starts when the team first taps play */
+function armTimer(){
+  stopTimer();const c=$('#clock');
+  if(!S.timer)return;
+  c.textContent=Math.floor(S.timer/60)+':'+String(S.timer%60).padStart(2,'0');c.hidden=false;
+}
 function startTimer(){
   stopTimer();const c=$('#clock');
   if(!S.timer){c.hidden=true;return;}
