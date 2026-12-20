@@ -177,11 +177,21 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 <style>
 .card{position:relative;background:#14062e;color:#fff;border-radius:20px;padding:16px 14px 18px 22px;border:3px solid var(--amber);box-shadow:0 0 22px rgba(255,194,61,.45),inset 0 0 24px rgba(255,194,61,.12);flex:none}
 .card::before{content:"";position:absolute;inset:5px;border-radius:15px;border:4px dotted #ffd978;opacity:.8;pointer-events:none}
-.meta{position:relative;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--amber)}
+.meta{position:relative;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--amber)}
+#wcat{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta .sp{flex:1}
-.diff{padding:2px 9px;border-radius:999px;background:rgba(255,194,61,.15);font-size:13px;white-space:nowrap}
+.diff{flex:none;padding:1px 7px;border-radius:999px;background:rgba(255,194,61,.15);font-size:12px;white-space:nowrap}
 .diff[data-l=Hard]{background:var(--red);color:#fff;box-shadow:0 0 10px rgba(255,59,78,.6)}
-.skip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--well);border:1px solid var(--edge);color:#fff;font-weight:700}
+.skip{flex:none;min-height:40px;padding:0 10px;border-radius:12px;background:var(--well);border:1px solid var(--edge);color:#fff;font-weight:700;font-size:14px}
+/* once the backward copy is recorded the word folds into a slim bar, so nobody peeks when the phone is passed */
+.pill{position:relative;flex:none;min-height:36px;padding:0 8px;border-radius:999px;background:rgba(255,194,61,.12);border:1px solid rgba(255,194,61,.5);color:#ffe08a;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pill[hidden]{display:none}
+.hbar{position:relative;display:none;align-items:center;gap:10px}
+.hbar .hi{color:var(--amber);display:grid}
+.hbar .ht{flex:1;font-weight:700;font-size:15px;color:#ffe9b0}
+.card.hid{padding:12px 12px 12px 20px}
+.card.hid .meta,.card.hid .word{display:none}
+.card.hid .hbar{display:flex}
 .word{position:relative;font-size:52px;line-height:1.04;margin:4px 6px 0 0;color:#fff;overflow-wrap:normal;word-break:keep-all;white-space:normal;text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 38px rgba(255,43,214,.5)}
 .ins{display:grid;gap:8px;margin:0;font-size:17px;min-height:3.2em}
 .stp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -198,18 +208,26 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .prim .sq{width:15px;height:15px;flex:none;border-radius:3px;background:#fff;animation:blink 1s steps(2) infinite}
 .ghost{width:100%;min-height:54px;border-radius:18px;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(100deg,#ff2bd6,#ff6a3d) border-box;color:#ff9be4;font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
 .ghost svg{width:26px;height:20px}
+/* Play in reverse keeps its full size after it drops to an outline */
+.ghost.full{min-height:74px;border-radius:22px;font-size:clamp(19px,6vw,24px);gap:12px}
+.ghost.full svg{width:34px;height:26px}
 @keyframes ringP{0%{transform:scale(.97);opacity:.9}100%{transform:scale(1.06);opacity:0}}
 .big:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,248,210,.85),0 0 32px rgba(255,190,40,.75),0 0 70px rgba(255,140,30,.35),0 2px 0 #a34d00}
 #recs{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:left}
-.trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;background:var(--well);border:1px solid var(--edge);border-radius:16px;padding:7px 7px 7px 10px}
+.trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px;background:var(--well);border:1px solid var(--edge);border-radius:16px;padding:7px 7px 7px 10px}
 .tn{display:grid;line-height:1.2}
 .tn small{color:var(--mute);font-size:13px}
+.tn b{line-height:1.15}
+.chip{flex:none;min-height:44px;padding:0 10px;border-radius:14px;background:var(--well);border:1px solid var(--edge);color:var(--cyan);display:flex;align-items:center;gap:5px;font-weight:700;font-size:15px;white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.rd{color:#ff9be4}
 .hint{margin:0;font-size:14px;color:var(--mute)}
 </style>
 <section id="clue" class="scr">
-  <div class="card">
-    <div class="meta"><span id="wcat">Animals</span><span class="diff" id="wdiff">Easy</span><span class="sp"></span><button class="skip" id="skip">Skip</button></div>
+  <div class="card" id="wcard">
+    <div class="meta"><span id="wcat">Animals</span><span class="diff" id="wdiff">Easy</span><span class="sp"></span><button class="pill" id="whide" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button><button class="skip" id="skip">Skip</button></div>
     <div class="word d" id="word">Pineapple</div>
+    <div class="hbar"><span class="hi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span><span class="ht">Word hidden</span><button class="pill" id="wshow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Show</button></div>
   </div>
   <div class="tape" id="tclue"></div>
   <p class="ins" id="ins"></p>
@@ -272,11 +290,12 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 #cc{gap:9px}
 .prim{min-height:62px}
 .ghost{min-height:48px}
+.ghost.full{min-height:62px}
 .trk{padding:4px 4px 4px 10px}
 .go{min-height:52px}
 #decode h2{font-size:clamp(24px,7vw,32px)}
 }
-@media (max-height:760px){.tn small{display:none}.trk .ib{width:44px;height:44px}}
+@media (max-height:760px){.tn small{display:none}}
 #decode.rev .decb{min-height:58px;border-radius:18px;gap:10px}
 #decode.rev .decb::before{inset:4px;border-radius:14px;border-width:2px}
 #decode.rev .decb .pi{width:34px;height:34px}
@@ -563,7 +582,7 @@ function reverse(B){
 }
 function store(slot,B){
   if(slot==='orig'){S.orig=B;S.origR=reverse(B);setLabel(T.clue,'A','Original');}
-  else{S.take=B;S.takeR=reverse(B);setLabel(T.clue,'B','Backward take');}
+  else{S.take=B;S.takeR=reverse(B);setLabel(T.clue,'B','Backward copy');if(S.mode==='teams')S.hidden=true;}
   T.clue.B=B;T.clue.prog=-1;drawTape(T.clue);render();
 }
 
@@ -571,7 +590,7 @@ async function startRec(slot){
   halt();chainId++;AC();
   if(rec)return;
   const r={slot,chunks:[],len:0,live:[],arming:!micLive()};rec=r;
-  setLabel(T.clue,slot==='orig'?'A':'B',slot==='orig'?'Original':'Backward take');
+  setLabel(T.clue,slot==='orig'?'A':'B',slot==='orig'?'Original':'Backward copy');
   if(r.arming){
     render();let m;
     try{m=await ensureMic();}catch(e){if(rec===r)rec=null;render();micFail(e,slot);return;}
@@ -728,40 +747,45 @@ $('#gshow').addEventListener('click',()=>{AC();newRound();go('clue');});
 function newRound(){
   cancelRec();stopPlay();
   const[w,c]=draw();S.word=w;S.cat=c;
-  S.orig=S.origR=S.take=S.takeR=null;S.heard=false;S.decodes=0;S.revealed=false;S.timesUp=false;
+  S.orig=S.origR=S.take=S.takeR=null;S.heard=false;S.hidden=false;S.decodes=0;S.revealed=false;S.timesUp=false;
   for(const t of [T.clue,T.dec]){t.B=null;t.prog=-1;t.live=null;setMode(t,'');setLabel(t,'A','Blank tape');drawTape(t);}
   $('#word').textContent=w;$('#wcat').textContent=c;const df=diff(w);$('#wdiff').textContent=df;$('#wdiff').dataset.l=df;
   render();requestAnimationFrame(()=>fit($('#word'),wordMax()));
 }
+$('#wshow').addEventListener('click',()=>{S.hidden=false;render();});
+$('#whide').addEventListener('click',()=>{S.hidden=true;render();$('#wshow').focus();});
 $('#skip').addEventListener('click',()=>{if(S.skips)S.skips[S.mode==='teams'?S.turn:0]++;newRound();toast('Skipped. New word.');});
 
 let lastStep=0;
 const step=()=>!S.orig?1:!S.heard?2:!S.take?3:4;
 function recBtn(slot,label){return `<button class="prim" data-a="rec" data-s="${slot}"><span class="dot"></span>${label}</button>`;}
 function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span class="sq"></span>Opening the mic</button>':'<button class="prim" data-a="stop"><span class="sq"></span>Stop <span id="recs">0.0s</span></button>';}
-function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s recorded</small></div><button class="ib" data-a="fwd" data-s="${slot}" aria-label="Play ${name.toLowerCase()} forward">${IC.play}</button><button class="ib" data-a="rec" data-s="${slot}" aria-label="Record ${name.toLowerCase()} again" ${rec?'disabled':''}>${IC.redo}</button></div>`;}
+function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s</small></div><button class="chip" data-a="fwd" data-s="${slot}" aria-label="Listen to the ${name.toLowerCase()}">${IC.play}Listen</button><button class="chip rd" data-a="rec" data-s="${slot}" aria-label="Redo the ${name.toLowerCase()}" ${rec?'disabled':''}>${IC.redo}Redo</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':'Happy with it? Tap Finish to pass the phone.'];
+  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
   if(rec&&rec.slot==='orig')h+=stopBtn();else if(!S.orig)h+=recBtn('orig','Record the word');else h+=trk('A','Original',S.orig,'orig');
-  if(S.orig)h+=`<button class="${S.heard?'ghost':'prim'}" data-a="rev" ${busy?'disabled':''}>${IC.rev}Play in reverse</button>`;
+  if(S.orig)h+=`<button class="${S.heard?'ghost full':'prim'}" data-a="rev" ${busy?'disabled':''}>${IC.rev}Play in reverse</button>`;
   if(S.orig&&(S.heard||S.take||(rec&&rec.slot==='take'))){
-    if(rec&&rec.slot==='take')h+=stopBtn();else if(!S.take)h+=recBtn('take','Record it backward');else h+=trk('B','Backward take',S.take,'take');
+    if(rec&&rec.slot==='take')h+=stopBtn();else if(!S.take)h+=recBtn('take','Record it backward');else h+=trk('B','Backward copy',S.take,'take');
   }
   if(S.take&&!busy)h+=`<button class="prim" data-a="hand">Finish ${IC.arrow}</button>`;
   $('#cc').innerHTML=h;
+  const hid=!!S.hidden,card=$('#wcard');
+  if(card.classList.contains('hid')!==hid){card.classList.toggle('hid',hid);if(!hid)requestAnimationFrame(()=>fit($('#word'),wordMax()));}
+  $('#whide').hidden=solo||!S.take||busy||hid;
   if(st!==lastStep&&$('#clue').classList.contains('on')){const el=$('#cc').lastElementChild;if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}));}
   lastStep=st;
 }
 $('#cc').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.a,s=b.dataset.s;
-  if(a==='rec')startRec(s);
+  if(a==='rec'){if(s==='orig')S.hidden=false;startRec(s);}
   else if(a==='stop')stopRec();
   else if(a==='rev'){S.heard=true;setLabel(T.clue,'A','Original, backward');play(S.origR,T.clue,'rev');render();}
-  else if(a==='fwd'){const o=s==='orig';setLabel(T.clue,o?'A':'B',o?'Original':'Backward take');play(o?S.orig:S.take,T.clue,'fwd');}
+  else if(a==='fwd'){const o=s==='orig';setLabel(T.clue,o?'A':'B',o?'Original':'Backward copy');play(o?S.orig:S.take,T.clue,'fwd');}
   else if(a==='hand')handOver();
 });
 
@@ -803,7 +827,7 @@ $('#dec').addEventListener('click',()=>{
 $('#rv').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const r=b.dataset.r;
   if(r==='reveal'){stopTimer();stopPtTick();S.award=pointsNow();S.guessSec=S.firstPlay?(Date.now()-S.firstPlay)/1000:null;S.revealed=true;renderDecode();}
-  else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward take','fwd'],[S.takeR,'B','Flipped back','rev']].filter(x=>x[0]));
+  else if(r==='chain')chain([[S.orig,'A','Original','fwd'],[S.origR,'A','Original, backward','rev'],[S.take,'B','Backward copy','fwd'],[S.takeR,'B','Flipped back','rev']].filter(x=>x[0]));
   else if(r==='got'||r==='miss'){if(b.dataset.p)S.award=+b.dataset.p;score(r==='got');}
 });
 function score(got){
@@ -881,7 +905,7 @@ const raceRO=new ResizeObserver(()=>{if($('#end').classList.contains('on'))drawR
 $('#clips').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const r=reel[+b.dataset.clip];if(!r)return;const x=r.x;
   if(b.dataset.how==='share'){openShare(+b.dataset.clip);return;}
-  chain([[x.orig,'A','Original: '+x.word,'fwd'],[x.origR,'A','Original, backward','rev'],[x.take,'B','Backward take','fwd'],[x.takeR,'B','Flipped back','rev']].filter(y=>y[0]),T.end);
+  chain([[x.orig,'A','Original: '+x.word,'fwd'],[x.origR,'A','Original, backward','rev'],[x.take,'B','Backward copy','fwd'],[x.takeR,'B','Flipped back','rev']].filter(y=>y[0]),T.end);
 });
 
 /* ---------- blooper sharing ----------
