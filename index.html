@@ -245,9 +245,9 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 
 <section id="pass" class="scr">
   <div class="gate">
-    <p class="kicker">Clue recorded</p>
+    <p class="kicker" id="pkick">Clue recorded</p>
     <h2 class="d">Pass the phone to your team</h2>
-    <p>No peeking at the word. Your team presses play to hear your backward take flipped back around.</p>
+    <p id="pmsg">No peeking at the word. Your team presses play to hear your backward take flipped back around.</p>
     <div class="tape" id="tpass"></div>
     <button class="go big d" id="pshow">We’re ready to listen</button>
   </div>
@@ -280,6 +280,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .up{margin:0;font-family:Yellowtail,cursive;font-size:36px;line-height:1;color:#ff6b78;text-shadow:0 0 8px var(--red),0 0 22px rgba(255,59,78,.7)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
 .two .sec{min-height:56px;border-radius:18px;font-size:17px}
+.tly{margin:0;text-align:center;font-weight:700;color:var(--amber);text-shadow:0 0 8px rgba(255,194,61,.6)}
 .advp{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px}
 .advp .sec{min-height:56px;border-radius:18px;font-size:17px}
 .advp .go{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:20px}
@@ -502,10 +503,11 @@ function load(d){
   if(['basic','timed','adv','speed'].includes(o.scoring))S.scoring=o.scoring;
 }
 /* ---------- Speed round: one clue-giver, one clock, as many words as they can ---------- */
-const SPEED_SEC=75;
-const SP={on:false,end:0,got:0,tries:0,iv:0,before:null};
+const SPEED_SEC=60;
+/* phase: 'rec' while the clue-giver records against the clock, 'listen' while the team guesses each copy */
+const SP={phase:'',end:0,list:[],idx:0,got:0,pts:0,iv:0,before:null};
 const speedOn=()=>S.mode==='teams'&&S.scoring==='speed';
-const SCORE_HELP={basic:'3 points if they guess after one listen, 2 after replays.',timed:'3 points if they guess within 10 seconds of pressing play, 2 within 20 seconds, then 1.',adv:'After each guess, you award 1, 2 or 3 points by your own rules.',speed:`${SPEED_SEC} seconds per turn. The clue-giver keeps the phone and goes word after word; every word your team gets is 1 point.`};
+const SCORE_HELP={basic:'3 points if they guess after one listen, 2 after replays.',timed:'3 points if they guess within 10 seconds of pressing play, 2 within 20 seconds, then 1.',adv:'After each guess, you award 1, 2 or 3 points by your own rules. The game counts plays and time to help.',speed:`The clue-giver has ${SPEED_SEC} seconds to record as many backward copies as they can. Then the team listens to each one, and you award 1, 2 or 3 points per word by your own rules: time, plays or anything else.`};
 const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,guess:S.timer,scoring:S.scoring});
 function save(){try{localStorage.setItem('backwords',JSON.stringify(settings()))}catch(e){}}
 
@@ -758,7 +760,7 @@ function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
   if(id!=='decode'){stopTimer();stopPtTick();}
-  if(SP.on){if(id==='clue'||id==='decode')showSpeed();else stopSpeed();}
+  if(SP.phase==='rec'){if(id==='clue')showSpeed();else stopSpeed(true);}
   if(id==='setup')letSleep();
   if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),wordMax()));ensureMic().catch(e=>micFail(e,null));}
   else closeMic();
@@ -780,8 +782,8 @@ function start(){
   AC();begin();
 }
 function begin(){if(S.mode==='teams')showGate();else{newRound();go('clue');}}
-function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gwho').textContent=speedOn()?`Pick one player to give the clues. Speed round: ${SPEED_SEC} seconds to get through as many words as you can.`:'Pick one player to give the clue.';$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
-$('#gshow').addEventListener('click',()=>{AC();newRound();go('clue');if(speedOn())startSpeed();});
+function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gwho').textContent=speedOn()?`Pick one player to give the clues. Speed round: ${SPEED_SEC} seconds to record as many words as you can.`:'Pick one player to give the clue.';$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
+$('#gshow').addEventListener('click',()=>{AC();stopSpeed(true);newRound();go('clue');if(speedOn())startSpeed();});
 
 function newRound(){
   cancelRec();stopPlay();
@@ -804,7 +806,7 @@ function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span c
 function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s</small></div><button class="chip" data-a="fwd" data-s="${slot}" aria-label="Listen to the ${name.toLowerCase()}">${IC.play}Listen</button><button class="chip rd" data-a="redo" data-s="${slot}" aria-label="Redo the ${name.toLowerCase()}" ${rec?'disabled':''}>${IC.redo}Redo</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':speedOn()?'Happy with it? Tap Finish and play it for your team.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
+  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':speedOn()?'Happy with it? Tap <b>Finish, next word</b> to keep going.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
@@ -813,7 +815,7 @@ function render(){
   if(S.orig&&(S.heard||S.take||(rec&&rec.slot==='take'))){
     if(rec&&rec.slot==='take')h+=stopBtn();else if(!S.take)h+=recBtn('take','Record it backward');else h+=trk('B','Backward copy',S.take,'take');
   }
-  if(S.take&&!busy)h+=`<button class="prim" data-a="hand">Finish ${IC.arrow}</button>`;
+  if(S.take&&!busy)h+=`<button class="prim" data-a="hand">${SP.phase==='rec'?'Finish, next word':'Finish'} ${IC.arrow}</button>`;
   $('#cc').innerHTML=h;
   const hid=!!S.hidden,card=$('#wcard');
   if(card.classList.contains('hid')!==hid){
@@ -842,33 +844,36 @@ $('#cc').addEventListener('click',e=>{
   else if(a==='hand')handOver();
 });
 
-function handOver(){stopPlay();if(S.mode==='solo'||(speedOn()&&SP.on))toDecode();else go('pass');}
-$('#pshow').addEventListener('click',()=>{AC();toDecode();});
+function handOver(){stopPlay();if(SP.phase==='rec'){speedSave();newRound();toast(`Saved. ${SP.list.length} so far.`);return;}if(S.mode==='solo')toDecode();else{$('#pkick').textContent='Clue recorded';$('#pmsg').textContent='No peeking at the word. Your team presses play to hear your backward take flipped back around.';go('pass');}}
+$('#pshow').addEventListener('click',()=>{AC();if(SP.phase==='listen')speedLoad();else toDecode();});
 function toDecode(){S.decodes=0;S.award=speedOn()?1:3;S.firstPlay=0;S.guessSec=null;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');if(!speedOn())armTimer();requestAnimationFrame(fitPlay);}
 const sinceFirst=()=>S.firstPlay?(Date.now()-S.firstPlay)/1000:0;
+const ownPts=()=>S.mode==='teams'&&(S.scoring==='adv'||speedOn());
+const tally=()=>{const n=S.decodes,t=Math.round(S.revealed&&S.guessSec!=null?S.guessSec:sinceFirst());return n?`Played ${n} ${n===1?'time':'times'} · ${t}s`:'Not played yet';};
 const pointsNow=()=>speedOn()?1:S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
 let ptTick=0;
 function stopPtTick(){clearInterval(ptTick);ptTick=0;}
 function playLabel(){
   $('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';fitPlay();
-  const v=$('#dec .pv');v.hidden=S.mode==='solo'||S.scoring==='adv'||speedOn();
-  if(S.scoring==='timed'){
+  const v=$('#dec .pv');v.hidden=S.mode==='solo';
+  if(ownPts())v.textContent=tally();
+  else if(S.scoring==='timed'){
     if(!S.firstPlay)v.textContent='Guess fast: 3 pts';
     else{const e=sinceFirst(),p=pointsNow();v.textContent=p===1?'1 pt':`${p} pts · ${Math.max(1,Math.ceil((p===3?10:20)-e))}s`;}
   }else v.textContent=S.decodes?'Replay: 2 pts':'First listen: 3 pts';
 }
 function renderDecode(){
   const solo=S.mode==='solo';
-  $('#dh').textContent=solo?'Listen up':S.teams[S.turn].name+', listen up';
+  $('#dh').textContent=solo?'Listen up':SP.phase==='listen'?`Word ${SP.idx+1} of ${SP.list.length}`:S.teams[S.turn].name+', listen up';
   $('#dsub').textContent=S.takeR?'Press play to hear the backward take flipped back around. Shout out your guess.':'No backward take was recorded this turn.';
   const d=$('#dec');d.disabled=!S.takeR;d.classList.toggle('played',S.decodes>0);d.classList.remove('playing');playLabel();
   setLabel(T.dec,'B',S.take?'Sealed take':'Blank tape');T.dec.B=S.take;T.dec.prog=-1;setTone(T.dec,'blue');drawTape(T.dec);
   let h='';
   /* in a Speed round the clue-giver holds the phone and knows the word, so they call it straight away */
-  if(speedOn()&&!S.revealed)h=`${S.timesUp?'<p class="up">Time’s up! Last word</p>':''}<div class="two"><button class="sec" data-r="miss">Missed it</button><button class="go" data-r="got">Got it, +1</button></div>`;
-  else if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
+  if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
-  ${!solo&&S.scoring==='adv'?`<div class="advp"><button class="sec" data-r="miss">Missed</button>${[1,2,3].map(n=>`<button class="go" data-r="got" data-p="${n}">+${n}</button>`).join('')}</div>`:`<div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>`}
+  ${ownPts()?`<p class="tly">${tally()}</p>`:''}
+  ${ownPts()?`<div class="advp"><button class="sec" data-r="miss">Missed</button>${[1,2,3].map(n=>`<button class="go" data-r="got" data-p="${n}">+${n}</button>`).join('')}</div>`:`<div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>`}
   ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
   $('#rv').innerHTML=h;$('#decode').classList.toggle('rev',S.revealed);fitPlay();
   if(S.revealed)requestAnimationFrame(()=>fit($('#rword'),44));
@@ -878,7 +883,7 @@ $('#dec').addEventListener('click',()=>{
   if(!tick&&!S.revealed&&!speedOn())startTimer();
   S.decodes++;
   if(!S.firstPlay&&!S.revealed)S.firstPlay=Date.now();
-  if(S.scoring==='timed'&&!S.revealed&&!ptTick){stopPtTick();ptTick=setInterval(()=>{if(S.revealed||!$('#decode').classList.contains('on'))stopPtTick();else playLabel();},250);}const d=$('#dec');d.classList.add('played');playLabel();
+  if((S.scoring==='timed'||ownPts())&&!S.revealed&&!ptTick){stopPtTick();ptTick=setInterval(()=>{if(S.revealed||!$('#decode').classList.contains('on'))stopPtTick();else playLabel();},250);}const d=$('#dec');d.classList.add('played');playLabel();
   setLabel(T.dec,'B','Flipped back');play(S.takeR,T.dec,'rev',()=>d.classList.remove('playing'));d.classList.add('playing');
 });
 $('#rv').addEventListener('click',e=>{
@@ -892,7 +897,7 @@ function score(got){
   stopTimer();stopPlay();
   const solo=S.mode==='solo',t=S.teams[S.turn];
   if(S.log)S.log.push({team:solo?-1:S.turn,word:S.word,cat:S.cat,got,pts:got?(solo?1:S.award):0,listens:S.decodes,sec:S.guessSec,timesUp:S.timesUp,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});
-  if(speedOn()&&SP.on){speedScore(got);return;}
+  if(SP.phase==='listen'){speedScore(got);return;}
   const next=()=>{
     if(solo){S.solo.played++;if(got)S.solo.nailed++;if(!party)toast(got?'Nice one.':'That one got scrambled.');newRound();go('clue');return;}
     const before=S.teams.map(x=>x.score);
@@ -1162,36 +1167,47 @@ document.addEventListener('visibilitychange',()=>{
 $('#again').addEventListener('click',()=>{stopPlay();closeShare();S.teams.forEach(t=>t.score=0);S.turn=0;S.log=[];S.skips=[0,0,0,0];showGate();});
 $('#fresh').addEventListener('click',()=>{stopPlay();renderSetup();go('setup');});
 
-/* ---------- Speed round clock ---------- */
+/* ---------- Speed round ---------- */
 function startSpeed(){
-  stopSpeed();SP.on=true;SP.end=Date.now()+SPEED_SEC*1000;SP.got=0;SP.tries=0;SP.before=S.teams.map(t=>t.score);
-  showSpeed();SP.iv=setInterval(speedTick,200);speedTick();
+  stopSpeed(true);SP.phase='rec';SP.end=Date.now()+SPEED_SEC*1000;SP.list=[];SP.idx=0;SP.got=0;SP.pts=0;SP.before=S.teams.map(t=>t.score);
+  showSpeed();SP.iv=setInterval(speedTick,200);speedTick();render();
 }
-function showSpeed(){const c=$('#clock');c.hidden=false;speedPaint();}
+function showSpeed(){$('#clock').hidden=false;speedPaint();}
 function speedPaint(){const left=Math.max(0,Math.ceil((SP.end-Date.now())/1000)),c=$('#clock');c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');c.classList.toggle('hot',left<=10);return left;}
-function stopSpeed(){clearInterval(SP.iv);SP.iv=0;SP.on=false;const c=$('#clock');c.hidden=true;c.classList.remove('hot');}
+/* stopSpeed(true) also ends the round; without it only the clock stops */
+function stopSpeed(all){clearInterval(SP.iv);SP.iv=0;const c=$('#clock');c.hidden=true;c.classList.remove('hot');if(all)SP.phase='';}
+function speedSave(){if(S.take)SP.list.push({word:S.word,cat:S.cat,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});}
 function speedTick(){
-  if(!SP.on)return;
-  if(speedPaint()>0)return;
-  clearInterval(SP.iv);SP.iv=0;buzz();
-  /* out of time: a word the team is listening to still gets called, anything earlier ends the turn */
-  if($('#decode').classList.contains('on')&&S.takeR&&!S.revealed){S.timesUp=true;stopPlay();renderDecode();}
-  else{cancelRec();stopPlay();speedDone();}
+  if(SP.phase!=='rec'||speedPaint()>0)return;
+  clearInterval(SP.iv);SP.iv=0;buzz();stopPlay();
+  /* a backward copy being recorded when time runs out is kept */
+  const wrap=()=>{speedSave();stopSpeed();SP.phase=SP.list.length?'listen':'';
+    if(!SP.list.length){speedDone();return;}
+    const n=SP.list.length;
+    $('#pkick').textContent=`Time’s up: ${n} ${n===1?'clue':'clues'} recorded`;
+    $('#pmsg').textContent=`No peeking at the words. Your team plays each one flipped back around and guesses, then you award 1, 2 or 3 points for each.`;
+    go('pass');};
+  if(rec&&rec.slot==='take'&&!rec.arming){stopRec();setTimeout(wrap,320);}
+  else{cancelRec();wrap();}
+}
+function speedLoad(){
+  const w=SP.list[SP.idx];
+  S.word=w.word;S.cat=w.cat;S.orig=w.orig;S.origR=w.origR;S.take=w.take;S.takeR=w.takeR;
+  toDecode();
 }
 function speedScore(got){
-  stopPlay();const t=S.teams[S.turn];SP.tries++;
-  if(got){SP.got++;t.score+=1;}
-  if(S.log)S.log.push({team:S.turn,word:S.word,cat:S.cat,got,pts:got?1:0,listens:S.decodes,sec:S.firstPlay?(Date.now()-S.firstPlay)/1000:null,timesUp:S.timesUp,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});
-  chips();
-  if(S.timesUp||Date.now()>=SP.end){speedDone();return;}
-  toast(got?`Got it: ${S.word}. +1`:`It was ${S.word}`);
-  newRound();go('clue');
+  stopPlay();const t=S.teams[S.turn];
+  const pts=got?S.award:0;
+  if(got){SP.got++;SP.pts+=pts;t.score+=pts;}
+  if(S.log)S.log.push({team:S.turn,word:S.word,cat:S.cat,got,pts,listens:S.decodes,sec:S.guessSec,timesUp:false,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});
+  chips();SP.idx++;
+  if(SP.idx<SP.list.length){toast(got?`+${pts}. Next one.`:'Next one.');speedLoad();}
+  else speedDone();
 }
 function speedDone(){
-  const t=S.teams[S.turn],who=S.turn,before=SP.before||S.teams.map(x=>x.score);stopSpeed();
-  $('#bmsg').textContent=SP.got?`${t.name} got ${SP.got} ${SP.got===1?'word':'words'}`:`No words for ${t.name}`;
-  if(S.word&&!SP.tries)toast(`Time’s up. It was ${S.word}`);
-  S.turn=(S.turn+1)%S.teams.length;board(before,SP.got?who:-1,SP.got);
+  const t=S.teams[S.turn],who=S.turn,before=SP.before||S.teams.map(x=>x.score),n=SP.list.length;stopSpeed(true);
+  $('#bmsg').textContent=n?`${t.name} got ${SP.got} of ${n}, +${SP.pts}`:`No clues recorded for ${t.name}`;
+  S.turn=(S.turn+1)%S.teams.length;board(before,SP.pts?who:-1,SP.pts);
 }
 
 /* ---------- timer ---------- */
@@ -1440,7 +1456,7 @@ function micFail(e,slot){
 }
 /* the × ends the game: team games go to the final scores (play again or change teams from there), solo goes back to setup */
 $('#quit').addEventListener('click',()=>{
-  const stop=()=>{stopTimer();stopSpeed();cancelRec();stopPlay();};
+  const stop=()=>{stopTimer();stopSpeed(true);cancelRec();stopPlay();};
   if(S.mode==='teams')sheet('End this game?','You’ll see the final scores, then you can play again or change teams.',[['Keep playing','go',null],['End game','sec',()=>{stop();endGame();}]]);
   else sheet('Leave this game?','Your solo score will be cleared.',[['Keep playing','go',null],['Leave game','sec',()=>{stop();renderSetup();go('setup');}]]);
 });
