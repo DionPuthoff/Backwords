@@ -518,7 +518,18 @@ $('#setup').addEventListener('click',e=>{
 $('#setup').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){S.teams[+i].name=e.target.value;save();}});
 
 /* ---------- audio engine ---------- */
-let ctx=null,mic=null,micP=null,col=null,rec=null,cur=null,raf=0,chainId=0;
+let ctx=null,mic=null,micP=null,col=null,rec=null,cur=null,raf=0,chainId=0,stale=false;
+/* After the phone sleeps, iPhones leave the old audio engine stuck: it can claim to be running but hears nothing.
+   So once the page has been hidden, the next tap throws the old engine away and starts a fresh one
+   (it has to happen inside a tap to be allowed to make sound), then reopens the mic on the word screen. */
+function freshAudio(){
+  if(!stale)return;stale=false;
+  closeMic();micP=null;
+  if(ctx){const old=ctx;ctx=null;OUT=null;try{old.close()}catch(e){}}
+  AC();
+  if($('#clue').classList.contains('on')&&!rec)ensureMic().catch(()=>{});
+}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,freshAudio,true));
 function AC(){
   if(!ctx){const C=window.AudioContext||window.webkitAudioContext;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -542,7 +553,8 @@ function ensureMic(){
   AC();
   micP=openMic().then(st=>{
     micP=null;
-    if(!$('#clue').classList.contains('on')&&!rec){st.getTracks().forEach(t=>t.stop());sess('playback');return null;}
+    /* not on the word screen, or a clip is playing (the mic would turn it down): let go, it reopens after */
+    if((!$('#clue').classList.contains('on')||cur)&&!rec){st.getTracks().forEach(t=>t.stop());sess('playback');return null;}
     const src=ctx.createMediaStreamSource(st),proc=ctx.createScriptProcessor(1024,1,1),mute=ctx.createGain();mute.gain.value=0;
     const m={stream:st,src,proc,mute,ring:new Float32Array(Math.floor(ctx.sampleRate*PRE)),pos:0,full:false};
     proc.onaudioprocess=e=>{
@@ -556,6 +568,7 @@ function ensureMic(){
       const R=m.ring,n=R.length;for(let i=0;i<d.length;i++){R[m.pos++]=d[i];if(m.pos>=n){m.pos=0;m.full=true;}}
     };
     src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+    st.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(mic===m){if(rec&&col===rec)cancelRec();closeMic();stale=true;}}));
     if(mic)closeMic();mic=m;return m;
   },e=>{micP=null;sess('playback');throw e;});
   return micP;
@@ -603,6 +616,8 @@ async function startRec(slot){
   }
   const pre=preroll(mic);r.chunks.push(pre);r.len=pre.length;col=r;
   T.clue.B=null;T.clue.live=r.live;setMode(T.clue,'rec');render();loop();
+  /* if no sound at all reaches us, the mic is stuck: stop, start fresh, and ask for one more tap */
+  const n0=r.len;setTimeout(()=>{if(rec===r&&!r.stopping&&r.len===n0){cancelRec();render();stale=true;toast('The mic needed a restart. Tap record again.');}},900);
 }
 function stopRec(){
   const r=rec;if(!r||r.stopping)return;
@@ -1361,7 +1376,8 @@ $('#quit').addEventListener('click',()=>{
   if(S.mode==='teams')sheet('End this game?','You’ll see the final scores, then you can play again or change teams.',[['Keep playing','go',null],['End game','sec',()=>{stop();endGame();}]]);
   else sheet('Leave this game?','Your solo score will be cleared.',[['Keep playing','go',null],['Leave game','sec',()=>{stop();renderSetup();go('setup');}]]);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&!rec.arming)stopRec();else cancelRec();halt();setTimeout(()=>{if(document.hidden&&!rec)closeMic();},300);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stale=true;if(rec&&!rec.arming)stopRec();else cancelRec();halt();setTimeout(()=>{if(document.hidden&&!rec)closeMic();},300);}});
+window.addEventListener('pageshow',e=>{if(e.persisted)stale=true;});
 window.addEventListener('resize',()=>{fitPlay();if($('#clue').classList.contains('on'))fit($('#word'),wordMax());if($('#rword'))fit($('#rword'),44);});
 
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitPlay());
