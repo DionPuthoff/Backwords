@@ -115,6 +115,7 @@ main{position:relative;min-height:0;grid-row:2}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--well);border:1px solid var(--edge);border-radius:14px;padding:4px;gap:4px}
 .seg button{min-height:44px;border-radius:10px;font-weight:500}
 .seg button[aria-pressed=true]{background:var(--cyan);color:#04121a;box-shadow:0 0 16px rgba(34,228,255,.55)}
+#scoring button{padding:0 2px;font-size:clamp(13px,4vw,16px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:0 15px;border-radius:999px;background:var(--well);border:1px solid var(--edge);font-weight:500}
 .chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 0 16px rgba(255,43,214,.6)}
@@ -123,7 +124,11 @@ main{position:relative;min-height:0;grid-row:2}
 .tin{font:16px Rubik,system-ui,sans-serif;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid rgba(34,228,255,.3);background:rgba(5,1,15,.6);color:#fff;-webkit-user-select:text;user-select:text}
 .tin:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,228,255,.45)}
 #teams{display:grid;gap:8px}
-.add{justify-self:start}
+.add{min-height:52px;border-radius:14px;border:2px solid var(--cyan);background:rgba(34,228,255,.08);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 16px rgba(34,228,255,.25)}
+.add .pl{width:28px;height:28px;border-radius:50%;background:var(--cyan);color:#04121a;display:grid;place-items:center;flex:none}
+.add .pl svg{width:16px;height:16px}
+.add small{font-weight:500;font-size:14px;color:var(--mute)}
+.add:active{background:rgba(34,228,255,.16)}
 details{background:var(--well);border:1px solid var(--edge);border-radius:16px;padding:4px 16px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;color:var(--amber)}
 details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
@@ -143,8 +148,8 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
   <div class="fld"><span>Game mode</span><div class="seg" id="mode"><button data-mode="teams">Pass and play</button><button data-mode="solo">Solo practice</button></div></div>
   <div class="fld" id="teamf"><span>Teams</span><div id="teams"></div></div>
   <div class="fld"><span>Categories (pick any)</span><div class="chips" id="cats"></div></div>
-  <div class="fld"><span>Guess timer, starts when the phone is handed over</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
-  <div class="fld" id="scoref"><span>Scoring</span><div class="seg" id="scoring"><button data-scoring="basic">Basic</button><button data-scoring="timed">Timed</button><button data-scoring="adv">Advanced</button></div><p class="hint" id="scoreh"></p></div>
+  <div class="fld" id="timerf"><span>Guess timer, starts on the first play</span><div class="seg" id="timer"><button data-timer="0">Off</button><button data-timer="30">30s</button><button data-timer="45">45s</button><button data-timer="60">60s</button></div></div>
+  <div class="fld" id="scoref"><span>Scoring</span><div class="seg" id="scoring"><button data-scoring="basic">Basic</button><button data-scoring="timed">Timed</button><button data-scoring="adv">Advanced</button><button data-scoring="speed">Speed</button></div><p class="hint" id="scoreh"></p></div>
   <div class="startbar"><button class="go big d" data-start>Start the game</button></div>
 </section>
 
@@ -163,7 +168,7 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
   <div class="gate">
     <p class="kicker">Up next</p>
     <h2 class="d" id="gname">Team Tape</h2>
-    <p>Pick one player to give the clue.</p>
+    <p id="gwho">Pick one player to give the clue.</p>
     <div class="hsign" role="note">
       <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
       <p class="hs">Headphones on</p>
@@ -321,7 +326,13 @@ details ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
 .rn{display:flex;justify-content:space-between;gap:10px;font-weight:500;font-size:17px}
 .rn b{font-size:22px;color:var(--amber);text-shadow:0 0 8px rgba(255,194,61,.8)}
 .bar{height:14px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:7px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);transition:width .5s ease}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.rn{position:relative}
+.rn b{transition:transform .2s ease}
+.rn b.bump{transform:scale(1.25)}
+.gain{position:absolute;right:42px;top:-2px;font-size:18px;color:#fff;text-shadow:0 0 8px var(--pink),0 0 18px var(--pink);animation:gainup 1.4s ease-out both;pointer-events:none}
+@keyframes gainup{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.gain{animation:none;opacity:0}}
 .row.nx .bar i{background:var(--pink);box-shadow:0 0 12px var(--pink)}
 .panel{background:var(--well);border:1px solid var(--edge);border-radius:20px;padding:18px 16px}
 #board h2,#end h2{margin:0;font-size:clamp(30px,9vw,44px);line-height:1.06;overflow-wrap:anywhere;text-shadow:0 0 10px var(--pink),0 0 26px rgba(255,43,214,.65)}
@@ -488,19 +499,23 @@ function load(d){
   if(Array.isArray(o.teams)&&o.teams.length>=2)S.teams=o.teams.slice(0,4).map((t,i)=>({name:String(t&&t.name||DEF[i]).slice(0,24),score:0}));
   if(Array.isArray(o.cats))S.cats=o.cats.filter(c=>CATS[c]);
   if([0,30,45,60].includes(o.guess))S.timer=o.guess;
-  if(['basic','timed','adv'].includes(o.scoring))S.scoring=o.scoring;
+  if(['basic','timed','adv','speed'].includes(o.scoring))S.scoring=o.scoring;
 }
-const SCORE_HELP={basic:'3 points if they guess after one listen, 2 after replays.',timed:'3 points if they guess within 10 seconds of pressing play, 2 within 20 seconds, then 1.',adv:'After each guess, you award 1, 2 or 3 points by your own rules.'};
+/* ---------- Speed round: one clue-giver, one clock, as many words as they can ---------- */
+const SPEED_SEC=75;
+const SP={on:false,end:0,got:0,tries:0,iv:0,before:null};
+const speedOn=()=>S.mode==='teams'&&S.scoring==='speed';
+const SCORE_HELP={basic:'3 points if they guess after one listen, 2 after replays.',timed:'3 points if they guess within 10 seconds of pressing play, 2 within 20 seconds, then 1.',adv:'After each guess, you award 1, 2 or 3 points by your own rules.',speed:`${SPEED_SEC} seconds per turn. The clue-giver keeps the phone and goes word after word; every word your team gets is 1 point.`};
 const settings=()=>({mode:S.mode,teams:S.teams.map(t=>({name:t.name})),cats:S.cats,guess:S.timer,scoring:S.scoring});
 function save(){try{localStorage.setItem('backwords',JSON.stringify(settings()))}catch(e){}}
 
 function renderSetup(){
   $$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
   $$('#timer button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.timer===S.timer));
-  $('#teamf').hidden=S.mode!=='teams';$('#scoref').hidden=S.mode!=='teams';
+  $('#teamf').hidden=S.mode!=='teams';$('#scoref').hidden=S.mode!=='teams';$('#timerf').hidden=speedOn();
   $$('#scoring button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scoring===S.scoring));
   $('#scoreh').textContent=SCORE_HELP[S.scoring];
-  $('#teams').innerHTML=S.teams.map((t,i)=>`<div class="tr"><span class="tno d">${i+1}</span><input class="tin" id="team${i}" data-i="${i}" maxlength="24" value="${esc(t.name)}" aria-label="Team ${i+1} name">${S.teams.length>2?`<button class="ib" data-rm="${i}" aria-label="Remove team ${i+1}">${IC.x}</button>`:''}</div>`).join('')+(S.teams.length<4?'<button class="sec add" data-add>Add a team</button>':'');
+  $('#teams').innerHTML=S.teams.map((t,i)=>`<div class="tr"><span class="tno d">${i+1}</span><input class="tin" id="team${i}" data-i="${i}" maxlength="24" value="${esc(t.name)}" aria-label="Team ${i+1} name">${S.teams.length>2?`<button class="ib" data-rm="${i}" aria-label="Remove team ${i+1}">${IC.x}</button>`:''}</div>`).join('')+(S.teams.length<4?`<button class="add" data-add><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add a team<small>${S.teams.length===3?'1 more':'up to 4'}</small></button>`:'');
   $('#cats').innerHTML=`<button class="chip" data-cat="" aria-pressed="${!S.cats.length}">Random Mix</button>`+NAMES.map(n=>`<button class="chip" data-cat="${esc(n)}" aria-pressed="${S.cats.includes(n)}">${esc(n)}</button>`).join('');
 }
 $('#setup').addEventListener('click',e=>{
@@ -599,7 +614,7 @@ function reverse(B){
 }
 function store(slot,B){
   if(slot==='orig'){S.orig=B;S.origR=reverse(B);setLabel(T.clue,'A','Original');}
-  else{S.take=B;S.takeR=reverse(B);setLabel(T.clue,'B','Backward copy');if(S.mode==='teams')S.hidden=true;}
+  else{S.take=B;S.takeR=reverse(B);setLabel(T.clue,'B','Backward copy');if(S.mode==='teams'&&!speedOn())S.hidden=true;}
   setTone(T.clue,'blue');T.clue.B=B;T.clue.prog=-1;drawTape(T.clue);render();
 }
 
@@ -743,6 +758,7 @@ function go(id){
   $$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   $('#hd').hidden=id==='setup';chips();$('#'+id).scrollTop=0;
   if(id!=='decode'){stopTimer();stopPtTick();}
+  if(SP.on){if(id==='clue'||id==='decode')showSpeed();else stopSpeed();}
   if(id==='setup')letSleep();
   if(id==='clue'){requestAnimationFrame(()=>fit($('#word'),wordMax()));ensureMic().catch(e=>micFail(e,null));}
   else closeMic();
@@ -764,8 +780,8 @@ function start(){
   AC();begin();
 }
 function begin(){if(S.mode==='teams')showGate();else{newRound();go('clue');}}
-function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
-$('#gshow').addEventListener('click',()=>{AC();newRound();go('clue');});
+function showGate(){$('#gname').textContent=S.teams[S.turn].name;$('#gwho').textContent=speedOn()?`Pick one player to give the clues. Speed round: ${SPEED_SEC} seconds to get through as many words as you can.`:'Pick one player to give the clue.';$('#gcat').textContent=S.cats.length?S.cats.join(', '):'Random Mix';go('gate');}
+$('#gshow').addEventListener('click',()=>{AC();newRound();go('clue');if(speedOn())startSpeed();});
 
 function newRound(){
   cancelRec();stopPlay();
@@ -788,7 +804,7 @@ function stopBtn(){return rec.arming?'<button class="prim" data-a="stop"><span c
 function trk(side,name,B,slot){return `<div class="trk"><span class="sd d">${side}</span><div class="tn"><b>${name}</b><small>${B.duration.toFixed(1)}s</small></div><button class="chip" data-a="fwd" data-s="${slot}" aria-label="Listen to the ${name.toLowerCase()}">${IC.play}Listen</button><button class="chip rd" data-a="redo" data-s="${slot}" aria-label="Redo the ${name.toLowerCase()}" ${rec?'disabled':''}>${IC.redo}Redo</button></div>`;}
 function render(){
   const st=step(),solo=S.mode==='solo',busy=!!rec;
-  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
+  const INS=['','Tap record, say the word normally, and tap stop.','Tap <b>Play in reverse</b> and listen closely.','Now copy that backward sound out loud.',solo?'Happy with it? Tap Finish to hear it flipped back.':speedOn()?'Happy with it? Tap Finish and play it for your team.':S.hidden?'Word hidden. Tap Finish, then pass the phone.':'Happy with it? Tap Finish to pass the phone.'];
   const msg=busy?(rec.arming?'Opening the microphone.':'Recording. Tap stop when you finish.'):INS[st];
   $('#ins').innerHTML=`<span class="stp">${[1,2,3,4].map(i=>`<i class="${i<st?'done':i===st?'now':''}"></i>`).join('')}</span><span>${msg}</span>`;
   let h='';
@@ -826,16 +842,16 @@ $('#cc').addEventListener('click',e=>{
   else if(a==='hand')handOver();
 });
 
-function handOver(){stopPlay();if(S.mode==='solo')toDecode();else go('pass');}
+function handOver(){stopPlay();if(S.mode==='solo'||(speedOn()&&SP.on))toDecode();else go('pass');}
 $('#pshow').addEventListener('click',()=>{AC();toDecode();});
-function toDecode(){S.decodes=0;S.award=3;S.firstPlay=0;S.guessSec=null;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');armTimer();requestAnimationFrame(fitPlay);}
+function toDecode(){S.decodes=0;S.award=speedOn()?1:3;S.firstPlay=0;S.guessSec=null;stopPtTick();S.revealed=false;S.timesUp=false;renderDecode();go('decode');if(!speedOn())armTimer();requestAnimationFrame(fitPlay);}
 const sinceFirst=()=>S.firstPlay?(Date.now()-S.firstPlay)/1000:0;
-const pointsNow=()=>S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
+const pointsNow=()=>speedOn()?1:S.scoring==='timed'?(!S.firstPlay||sinceFirst()<10?3:sinceFirst()<20?2:1):S.scoring==='adv'?S.award:(S.decodes<=1?3:2);
 let ptTick=0;
 function stopPtTick(){clearInterval(ptTick);ptTick=0;}
 function playLabel(){
   $('#dec .lbl').textContent=S.decodes?'Play it again':'Press play';fitPlay();
-  const v=$('#dec .pv');v.hidden=S.mode==='solo'||S.scoring==='adv';
+  const v=$('#dec .pv');v.hidden=S.mode==='solo'||S.scoring==='adv'||speedOn();
   if(S.scoring==='timed'){
     if(!S.firstPlay)v.textContent='Guess fast: 3 pts';
     else{const e=sinceFirst(),p=pointsNow();v.textContent=p===1?'1 pt':`${p} pts · ${Math.max(1,Math.ceil((p===3?10:20)-e))}s`;}
@@ -848,7 +864,9 @@ function renderDecode(){
   const d=$('#dec');d.disabled=!S.takeR;d.classList.toggle('played',S.decodes>0);d.classList.remove('playing');playLabel();
   setLabel(T.dec,'B',S.take?'Sealed take':'Blank tape');T.dec.B=S.take;T.dec.prog=-1;setTone(T.dec,'blue');drawTape(T.dec);
   let h='';
-  if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
+  /* in a Speed round the clue-giver holds the phone and knows the word, so they call it straight away */
+  if(speedOn()&&!S.revealed)h=`${S.timesUp?'<p class="up">Time’s up! Last word</p>':''}<div class="two"><button class="sec" data-r="miss">Missed it</button><button class="go" data-r="got">Got it, +1</button></div>`;
+  else if(!S.revealed)h='<button class="sec" data-r="reveal">Reveal the word</button>';
   else h=`${S.timesUp?'<p class="up">Time’s up</p>':''}<div class="card rcard"><div class="meta"><span>${esc(S.cat)}</span></div><div class="word d" id="rword">${esc(S.word)}</div></div>
   ${!solo&&S.scoring==='adv'?`<div class="advp"><button class="sec" data-r="miss">Missed</button>${[1,2,3].map(n=>`<button class="go" data-r="got" data-p="${n}">+${n}</button>`).join('')}</div>`:`<div class="two"><button class="sec" data-r="miss">${solo?'Not quite':'Missed it'}</button><button class="go" data-r="got">${solo?'Nailed it':`Got it, +${S.award}`}</button></div>`}
   ${S.orig?`<button class="sec chain" data-r="chain">${IC.play}Play all recordings</button>`:''}`;
@@ -857,7 +875,7 @@ function renderDecode(){
 }
 $('#dec').addEventListener('click',()=>{
   if(!S.takeR)return;stopPlay();
-  if(!tick&&!S.revealed)startTimer();
+  if(!tick&&!S.revealed&&!speedOn())startTimer();
   S.decodes++;
   if(!S.firstPlay&&!S.revealed)S.firstPlay=Date.now();
   if(S.scoring==='timed'&&!S.revealed&&!ptTick){stopPtTick();ptTick=setInterval(()=>{if(S.revealed||!$('#decode').classList.contains('on'))stopPtTick();else playLabel();},250);}const d=$('#dec');d.classList.add('played');playLabel();
@@ -874,11 +892,13 @@ function score(got){
   stopTimer();stopPlay();
   const solo=S.mode==='solo',t=S.teams[S.turn];
   if(S.log)S.log.push({team:solo?-1:S.turn,word:S.word,cat:S.cat,got,pts:got?(solo?1:S.award):0,listens:S.decodes,sec:S.guessSec,timesUp:S.timesUp,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});
+  if(speedOn()&&SP.on){speedScore(got);return;}
   const next=()=>{
     if(solo){S.solo.played++;if(got)S.solo.nailed++;if(!party)toast(got?'Nice one.':'That one got scrambled.');newRound();go('clue');return;}
+    const before=S.teams.map(x=>x.score);
     if(got)t.score+=S.award;
     $('#bmsg').textContent=got?`${t.name} scores ${S.award}`:`No points for ${t.name}`;
-    S.turn=(S.turn+1)%S.teams.length;board();
+    S.turn=(S.turn+1)%S.teams.length;board(before,got?S.teams.indexOf(t):-1,got?S.award:0);
   };
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,party=got&&!calm;
   if(!got&&!calm){shatter(solo?'No point this time':`No points for ${t.name}`,next);return;}
@@ -886,8 +906,24 @@ function score(got){
   const line=solo?'+1':`+${S.award} ${t.name}`;
   celebrate(line,c=>{if(solo)c.textContent=`Solo: ${S.solo.nailed+1} of ${S.solo.played+1} guessed`;else{const b=c.querySelector('b');if(b)b.textContent=t.score+S.award;}},next);
 }
-function rows(list,nx,tc){const mx=Math.max(1,...S.teams.map(t=>t.score));return list.map(t=>`<div class="row${t===nx?' nx':''}"><div class="rn"><span>${esc(t.name)}</span><b class="d">${t.score}</b></div><div class="bar"><i style="${tc?`background:${TCOL[S.teams.indexOf(t)]};box-shadow:0 0 12px ${TCOL[S.teams.indexOf(t)]};`:''}width:${Math.max(3,t.score/mx*100)}%"></i></div></div>`).join('');}
-function board(){const nx=S.teams[S.turn];$('#rows').innerHTML=rows(S.teams,nx);$('#bnext').textContent='Next up: '+nx.name;go('board');}
+function rows(list,nx,tc,vals){const sc=t=>vals?vals[S.teams.indexOf(t)]:t.score,mx=Math.max(1,...S.teams.map(sc));return list.map(t=>`<div class="row${t===nx?' nx':''}" data-t="${S.teams.indexOf(t)}"><div class="rn"><span>${esc(t.name)}</span><b class="d">${sc(t)}</b></div><div class="bar"><i style="${tc?`background:${TCOL[S.teams.indexOf(t)]};box-shadow:0 0 12px ${TCOL[S.teams.indexOf(t)]};`:''}width:${Math.max(3,sc(t)/mx*100)}%"></i></div></div>`).join('');}
+/* the scoreboard opens on the old scores, then the bars slide and the numbers count up to the new ones */
+let boardRaf=0;
+function board(before,who,gain){
+  const nx=S.teams[S.turn];cancelAnimationFrame(boardRaf);
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,anim=before&&who>=0&&gain>0&&!calm;
+  $('#rows').innerHTML=rows(S.teams,nx,false,anim?before:null);$('#bnext').textContent='Next up: '+nx.name;go('board');
+  if(!anim)return;
+  const row=$(`#rows .row[data-t="${who}"]`);if(row){const g=document.createElement('span');g.className='gain d';g.textContent='+'+gain;row.querySelector('.rn').appendChild(g);}
+  setTimeout(()=>{
+    const mx=Math.max(1,...S.teams.map(t=>t.score));
+    $$('#rows .row').forEach(r=>{const t=S.teams[+r.dataset.t];r.querySelector('.bar i').style.width=Math.max(3,t.score/mx*100)+'%';});
+    const b=row&&row.querySelector('.rn b'),from=before[who],to=S.teams[who].score,t0=performance.now(),D=700;
+    if(!b)return;b.classList.add('bump');
+    const f=n=>{const k=Math.min(1,(n-t0)/D);b.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)boardRaf=requestAnimationFrame(f);else b.classList.remove('bump');};
+    boardRaf=requestAnimationFrame(f);
+  },350);
+}
 $('#bnext').addEventListener('click',showGate);
 function endGame(){
   const sorted=[...S.teams].sort((a,b)=>b.score-a.score),top=sorted[0].score,w=sorted.filter(t=>t.score===top);
@@ -1125,6 +1161,38 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('#again').addEventListener('click',()=>{stopPlay();closeShare();S.teams.forEach(t=>t.score=0);S.turn=0;S.log=[];S.skips=[0,0,0,0];showGate();});
 $('#fresh').addEventListener('click',()=>{stopPlay();renderSetup();go('setup');});
+
+/* ---------- Speed round clock ---------- */
+function startSpeed(){
+  stopSpeed();SP.on=true;SP.end=Date.now()+SPEED_SEC*1000;SP.got=0;SP.tries=0;SP.before=S.teams.map(t=>t.score);
+  showSpeed();SP.iv=setInterval(speedTick,200);speedTick();
+}
+function showSpeed(){const c=$('#clock');c.hidden=false;speedPaint();}
+function speedPaint(){const left=Math.max(0,Math.ceil((SP.end-Date.now())/1000)),c=$('#clock');c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');c.classList.toggle('hot',left<=10);return left;}
+function stopSpeed(){clearInterval(SP.iv);SP.iv=0;SP.on=false;const c=$('#clock');c.hidden=true;c.classList.remove('hot');}
+function speedTick(){
+  if(!SP.on)return;
+  if(speedPaint()>0)return;
+  clearInterval(SP.iv);SP.iv=0;buzz();
+  /* out of time: a word the team is listening to still gets called, anything earlier ends the turn */
+  if($('#decode').classList.contains('on')&&S.takeR&&!S.revealed){S.timesUp=true;stopPlay();renderDecode();}
+  else{cancelRec();stopPlay();speedDone();}
+}
+function speedScore(got){
+  stopPlay();const t=S.teams[S.turn];SP.tries++;
+  if(got){SP.got++;t.score+=1;}
+  if(S.log)S.log.push({team:S.turn,word:S.word,cat:S.cat,got,pts:got?1:0,listens:S.decodes,sec:S.firstPlay?(Date.now()-S.firstPlay)/1000:null,timesUp:S.timesUp,orig:S.orig,origR:S.origR,take:S.take,takeR:S.takeR});
+  chips();
+  if(S.timesUp||Date.now()>=SP.end){speedDone();return;}
+  toast(got?`Got it: ${S.word}. +1`:`It was ${S.word}`);
+  newRound();go('clue');
+}
+function speedDone(){
+  const t=S.teams[S.turn],who=S.turn,before=SP.before||S.teams.map(x=>x.score);stopSpeed();
+  $('#bmsg').textContent=SP.got?`${t.name} got ${SP.got} ${SP.got===1?'word':'words'}`:`No words for ${t.name}`;
+  if(S.word&&!SP.tries)toast(`Time’s up. It was ${S.word}`);
+  S.turn=(S.turn+1)%S.teams.length;board(before,SP.got?who:-1,SP.got);
+}
 
 /* ---------- timer ---------- */
 let tick=0;
@@ -1372,7 +1440,7 @@ function micFail(e,slot){
 }
 /* the × ends the game: team games go to the final scores (play again or change teams from there), solo goes back to setup */
 $('#quit').addEventListener('click',()=>{
-  const stop=()=>{stopTimer();cancelRec();stopPlay();};
+  const stop=()=>{stopTimer();stopSpeed();cancelRec();stopPlay();};
   if(S.mode==='teams')sheet('End this game?','You’ll see the final scores, then you can play again or change teams.',[['Keep playing','go',null],['End game','sec',()=>{stop();endGame();}]]);
   else sheet('Leave this game?','Your solo score will be cleared.',[['Keep playing','go',null],['Leave game','sec',()=>{stop();renderSetup();go('setup');}]]);
 });
